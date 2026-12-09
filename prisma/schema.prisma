@@ -1,0 +1,186 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Switch provider to "postgresql" and update DATABASE_URL in .env for PostgreSQL deployments.
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model CompanySettings {
+  id                           String   @id @default("default")
+  companyName                  String   @default("WorkPulse HRIS")
+  brandColor                   String   @default("#4F46E5")
+  timezone                     String   @default("Asia/Manila")
+  lateGraceMinutes             Int      @default(0)
+  undertimeCutoffOffsetMinutes Int      @default(0)
+  defaultWorkDays              String   @default("1,2,3,4,5")
+  updatedAt                    DateTime @updatedAt
+}
+
+model Department {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  users       User[]
+}
+
+model User {
+  id           String      @id @default(cuid())
+  employeeCode String      @unique
+  name         String
+  email        String      @unique
+  passwordHash String
+  role         String      @default("EMPLOYEE") // SUPER_ADMIN | ADMIN | EMPLOYEE
+  jobTitle     String      @default("Team Member")
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  hireDate     DateTime    @default(now())
+  isActive     Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  sessions           Session[]
+  schedules          Schedule[]         @relation("UserSchedules")
+  createdSchedules   Schedule[]         @relation("CreatedSchedules")
+  attendanceRecords  AttendanceRecord[] @relation("UserAttendance")
+  adjustedAttendance AttendanceRecord[] @relation("AdjustedAttendance")
+  leaveBalances      LeaveBalance[]
+  leaveRequests      LeaveRequest[]     @relation("UserLeaveRequests")
+  reviewedLeaves     LeaveRequest[]     @relation("ReviewedLeaves")
+  auditLogs          AuditLog[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model ShiftTemplate {
+  id        String  @id @default(cuid())
+  name      String  @unique
+  startTime String // "HH:mm"
+  endTime   String // "HH:mm"
+  color     String  @default("#4F46E5")
+  isActive  Boolean @default(true)
+}
+
+model Schedule {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation("UserSchedules", fields: [userId], references: [id], onDelete: Cascade)
+  workDate    String // "YYYY-MM-DD" in company timezone
+  startTime   String // "HH:mm"
+  endTime     String // "HH:mm"
+  isOvernight Boolean  @default(false)
+  isRestDay   Boolean  @default(false)
+  notes       String?
+  createdById String?
+  createdBy   User?    @relation("CreatedSchedules", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  attendanceRecords AttendanceRecord[]
+
+  @@unique([userId, workDate])
+  @@index([workDate])
+}
+
+model AttendanceRecord {
+  id               String    @id @default(cuid())
+  userId           String
+  user             User      @relation("UserAttendance", fields: [userId], references: [id], onDelete: Cascade)
+  scheduleId       String?
+  schedule         Schedule? @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+  workDate         String // "YYYY-MM-DD"
+  scheduledStartAt DateTime
+  scheduledEndAt   DateTime
+  clockInAt        DateTime
+  clockOutAt       DateTime?
+  isLate           Boolean   @default(false)
+  lateMinutes      Int       @default(0)
+  isUndertime      Boolean   @default(false)
+  undertimeMinutes Int       @default(0)
+  undertimeReason  String?
+  workedMinutes    Int       @default(0)
+  status           String    @default("CLOCKED_IN") // CLOCKED_IN | COMPLETED | MISSED_CLOCK_OUT
+  adjustedById     String?
+  adjustedBy       User?     @relation("AdjustedAttendance", fields: [adjustedById], references: [id], onDelete: SetNull)
+  adjustmentReason String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([userId, workDate])
+  @@index([workDate])
+  @@index([status])
+}
+
+model LeaveType {
+  id              String         @id @default(cuid())
+  name            String         @unique
+  code            String         @unique
+  annualAllowance Float          @default(0)
+  isPaid          Boolean        @default(true)
+  isActive        Boolean        @default(true)
+  balances        LeaveBalance[]
+  requests        LeaveRequest[]
+}
+
+model LeaveBalance {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  leaveTypeId   String
+  leaveType     LeaveType @relation(fields: [leaveTypeId], references: [id], onDelete: Cascade)
+  year          Int
+  allocatedDays Float
+  usedDays      Float     @default(0)
+
+  @@unique([userId, leaveTypeId, year])
+  @@index([userId, year])
+}
+
+model LeaveRequest {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation("UserLeaveRequests", fields: [userId], references: [id], onDelete: Cascade)
+  leaveTypeId  String
+  leaveType    LeaveType @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+  startDate    String // "YYYY-MM-DD"
+  endDate      String // "YYYY-MM-DD"
+  daysCount    Float
+  reason       String
+  status       String    @default("PENDING") // PENDING | APPROVED | REJECTED | CANCELLED
+  reviewedById String?
+  reviewedBy   User?     @relation("ReviewedLeaves", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt   DateTime?
+  reviewNote   String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([userId, status])
+  @@index([status])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  actor      User     @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  action     String
+  entityType String
+  entityId   String
+  summary    String
+  metadata   String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}

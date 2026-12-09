@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+:root {
+  --brand-color: #4f46e5;
+  --surface-bg: #f8fafc;
+}
+
+body {
+  background-color: var(--surface-bg);
+  color: #0f172a;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

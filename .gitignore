@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+.env
+prisma/dev.db
+prisma/dev.db-journal
+prisma/*.db
+prisma/*.db-*
+.superpowers/
+coverage/
+*.log
