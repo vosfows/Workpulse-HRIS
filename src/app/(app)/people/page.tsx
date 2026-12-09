@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Select } from "@/components/ui/Select";
 import { UserFormModal, type UserRowDto } from "@/components/people/UserFormModal";
 import { EmployeeDetailDrawer } from "@/components/people/EmployeeDetailDrawer";
 import { authFetch } from "@/lib/client-utils";
@@ -82,37 +83,42 @@ export default function PeoplePage() {
               className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm"
             />
           </div>
-          <select
+          <Select
+            size="sm"
             value={departmentId}
-            onChange={(e) => setDepartmentId(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
-          >
-            <option value="">All Departments</option>
-            {departments.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
-          <select
+            onChange={setDepartmentId}
+            ariaLabel="Filter by department"
+            className="min-w-[170px]"
+            options={[
+              { value: "", label: "All Departments" },
+              ...departments.map((d) => ({ value: d.id, label: d.name })),
+            ]}
+          />
+          <Select
+            size="sm"
             value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
-          >
-            <option value="ALL">All Roles</option>
-            <option value="SUPER_ADMIN">Super Admin</option>
-            <option value="ADMIN">Admin</option>
-            <option value="EMPLOYEE">Employee</option>
-          </select>
-          <select
+            onChange={setRoleFilter}
+            ariaLabel="Filter by role"
+            className="min-w-[140px]"
+            options={[
+              { value: "ALL", label: "All Roles" },
+              { value: "SUPER_ADMIN", label: "Super Admin" },
+              { value: "ADMIN", label: "Admin" },
+              { value: "EMPLOYEE", label: "Employee" },
+            ]}
+          />
+          <Select
+            size="sm"
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
-          >
-            <option value="ACTIVE">Active Only</option>
-            <option value="ALL">All Statuses</option>
-            <option value="INACTIVE">Inactive Only</option>
-          </select>
+            onChange={setStatusFilter}
+            ariaLabel="Filter by status"
+            className="min-w-[140px]"
+            options={[
+              { value: "ACTIVE", label: "Active Only" },
+              { value: "ALL", label: "All Statuses" },
+              { value: "INACTIVE", label: "Inactive Only" },
+            ]}
+          />
         </div>
 
         <Button

@@ -14,6 +14,7 @@ import {
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { Select } from "@/components/ui/Select";
 import {
   PlotShiftModal,
   type ScheduleCellDto,
@@ -243,18 +244,17 @@ export default function SchedulesPage() {
                   className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
                 />
               </div>
-              <select
+              <Select
+                size="sm"
                 value={departmentId}
-                onChange={(e) => setDepartmentId(e.target.value)}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700"
-              >
-                <option value="">All Departments</option>
-                {departments.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setDepartmentId}
+                ariaLabel="Filter by department"
+                className="min-w-[175px]"
+                options={[
+                  { value: "", label: "All Departments" },
+                  ...departments.map((d) => ({ value: d.id, label: d.name })),
+                ]}
+              />
             </div>
           </div>
 

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ManualCorrectionModal } from "@/components/attendance/ManualCorrectionModal";
 import { authFetch, buildPaginationMeta } from "@/lib/client-utils";
@@ -151,24 +152,27 @@ export default function AttendancePage() {
             <label className="block text-[11px] font-medium text-slate-500 mb-1">
               Status
             </label>
-            <select
+            <Select
+              size="sm"
               value={statusFilter}
-              onChange={(e) => {
+              onChange={(val) => {
                 setPage(1);
-                setStatusFilter(e.target.value);
+                setStatusFilter(val);
               }}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm"
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="CLOCKED_IN">Clocked In</option>
-              <option value="COMPLETED">Completed</option>
-              <option value="LATE">Late / Tardy</option>
-              <option value="UNDERTIME">Undertime</option>
-              <option value="MISSED_CLOCK_OUT">Missed Clock-Out</option>
-              <option value="ON_LEAVE">On Leave</option>
-              <option value="NOT_CLOCKED_IN">Not Clocked In</option>
-              <option value="ABSENT">Absent</option>
-            </select>
+              ariaLabel="Filter by status"
+              className="min-w-[165px]"
+              options={[
+                { value: "ALL", label: "All Statuses" },
+                { value: "CLOCKED_IN", label: "Clocked In" },
+                { value: "COMPLETED", label: "Completed" },
+                { value: "LATE", label: "Late / Tardy" },
+                { value: "UNDERTIME", label: "Undertime" },
+                { value: "MISSED_CLOCK_OUT", label: "Missed Clock-Out" },
+                { value: "ON_LEAVE", label: "On Leave" },
+                { value: "NOT_CLOCKED_IN", label: "Not Clocked In" },
+                { value: "ABSENT", label: "Absent" },
+              ]}
+            />
           </div>
 
           {isManager && (
@@ -177,21 +181,20 @@ export default function AttendancePage() {
                 <label className="block text-[11px] font-medium text-slate-500 mb-1">
                   Department
                 </label>
-                <select
+                <Select
+                  size="sm"
                   value={departmentId}
-                  onChange={(e) => {
+                  onChange={(val) => {
                     setPage(1);
-                    setDepartmentId(e.target.value);
+                    setDepartmentId(val);
                   }}
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm"
-                >
-                  <option value="">All Departments</option>
-                  {departments.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
-                    </option>
-                  ))}
-                </select>
+                  ariaLabel="Filter by department"
+                  className="min-w-[175px]"
+                  options={[
+                    { value: "", label: "All Departments" },
+                    ...departments.map((d) => ({ value: d.id, label: d.name })),
+                  ]}
+                />
               </div>
               <div className="relative flex-1 min-w-[180px]">
                 <label className="block text-[11px] font-medium text-slate-500 mb-1">

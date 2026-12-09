@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { CalendarDays } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
+import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/ToastProvider";
 import { authFetch, shouldResetModalFields } from "@/lib/client-utils";
 
@@ -103,18 +104,17 @@ export function FileLeaveModal({
           <label className="block text-xs font-medium text-slate-700 mb-1">
             Leave Type
           </label>
-          <select
-            required
+          <Select
             value={leaveTypeId}
-            onChange={(e) => setLeaveTypeId(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm"
-          >
-            {leaveTypes.map((lt) => (
-              <option key={lt.id} value={lt.id}>
-                {lt.name} ({lt.code}) {lt.isPaid ? "" : "— Unpaid"}
-              </option>
-            ))}
-          </select>
+            onChange={setLeaveTypeId}
+            placeholder="Select leave type..."
+            className="w-full"
+            options={leaveTypes.map((lt) => ({
+              value: lt.id,
+              label: `${lt.name} (${lt.code})`,
+              description: lt.isPaid ? "Paid leave" : "Unpaid leave",
+            }))}
+          />
         </div>
 
         <div className="grid grid-cols-2 gap-3">

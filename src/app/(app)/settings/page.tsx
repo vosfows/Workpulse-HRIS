@@ -6,6 +6,7 @@ import { Building2, CalendarOff, Info, Plus, Save, ShieldCheck } from "lucide-re
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/ToastProvider";
 import { authFetch } from "@/lib/client-utils";
 
@@ -47,6 +48,10 @@ export default function SettingsPage() {
   const [lateGraceMinutes, setLateGraceMinutes] = useState(0);
   const [undertimeCutoffOffsetMinutes, setUndertimeCutoffOffsetMinutes] = useState(0);
   const [workDays, setWorkDays] = useState<number[]>([1, 2, 3, 4, 5]);
+  const [currencyCode, setCurrencyCode] = useState("PHP");
+  const [currencySymbol, setCurrencySymbol] = useState("₱");
+  const [showPhHolidays, setShowPhHolidays] = useState(true);
+  const [envForceDisablePh, setEnvForceDisablePh] = useState(false);
   const [savingCompany, setSavingCompany] = useState(false);
 
   // Departments state
@@ -116,6 +121,9 @@ export default function SettingsPage() {
         setTimezone(sj.settings.timezone);
         setLateGraceMinutes(sj.settings.lateGraceMinutes);
         setUndertimeCutoffOffsetMinutes(sj.settings.undertimeCutoffOffsetMinutes);
+        setCurrencyCode(sj.settings.currencyCode ?? "PHP");
+        setCurrencySymbol(sj.settings.currencySymbol ?? "₱");
+        setShowPhHolidays(sj.settings.showPhHolidays ?? true);
         setWorkDays(
           String(sj.settings.defaultWorkDays)
             .split(",")
@@ -123,6 +131,7 @@ export default function SettingsPage() {
             .filter((n) => n >= 1 && n <= 7)
         );
       }
+      setEnvForceDisablePh(Boolean(sj.envForceDisablePhHolidays));
     }
     if (deptRes.ok) setDepartments((await deptRes.json()).departments);
     if (ltRes.ok) setLeaveTypes((await ltRes.json()).leaveTypes);
@@ -153,6 +162,9 @@ export default function SettingsPage() {
           lateGraceMinutes: Number(lateGraceMinutes),
           undertimeCutoffOffsetMinutes: Number(undertimeCutoffOffsetMinutes),
           defaultWorkDays: workDays.sort().join(","),
+          currencyCode,
+          currencySymbol,
+          showPhHolidays,
         }),
       });
       const data = await res.json();
@@ -312,19 +324,68 @@ export default function SettingsPage() {
               <label className="block text-xs font-medium text-slate-700 mb-1">
                 Company Timezone (IANA)
               </label>
-              <select
+              <Select
                 value={
                   COMMON_TIMEZONES.includes(timezone) ? timezone : COMMON_TIMEZONES[0]
                 }
-                onChange={(e) => setTimezone(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm"
-              >
-                {COMMON_TIMEZONES.map((tz) => (
-                  <option key={tz} value={tz}>
-                    {tz}
-                  </option>
-                ))}
-              </select>
+                onChange={setTimezone}
+                className="w-full"
+                options={COMMON_TIMEZONES.map((tz) => ({ value: tz, label: tz }))}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Payroll Currency
+                </label>
+                <Select
+                  value={currencyCode}
+                  onChange={(code) => {
+                    setCurrencyCode(code);
+                    const map: Record<string, string> = {
+                      PHP: "₱",
+                      USD: "$",
+                      SGD: "S$",
+                      EUR: "€",
+                      GBP: "£",
+                      AUD: "A$",
+                    };
+                    setCurrencySymbol(map[code] ?? code);
+                  }}
+                  className="w-full"
+                  options={[
+                    { value: "PHP", label: "PHP (₱) — Philippine Peso", description: "Auto-estimates SSS, PhilHealth, Pag-IBIG & TRAIN tax" },
+                    { value: "USD", label: "USD ($) — US Dollar", description: "Generic payslip with zeroed PH statutory defaults" },
+                    { value: "SGD", label: "SGD (S$) — Singapore Dollar" },
+                    { value: "EUR", label: "EUR (€) — Euro" },
+                    { value: "GBP", label: "GBP (£) — British Pound" },
+                    { value: "AUD", label: "AUD (A$) — Australian Dollar" },
+                  ]}
+                />
+              </div>
+
+              <div className="flex flex-col justify-end">
+                <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 px-3.5 py-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    disabled={envForceDisablePh}
+                    checked={envForceDisablePh ? false : showPhHolidays}
+                    onChange={(e) => setShowPhHolidays(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300"
+                  />
+                  <div>
+                    <p className="text-xs font-semibold text-slate-800">
+                      Show Philippine Holidays
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {envForceDisablePh
+                        ? "Disabled via SHOW_PH_HOLIDAYS=false in .env"
+                        : "Regular (2x Pay) & Special (+30%) on calendar & payslips"}
+                    </p>
+                  </div>
+                </label>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -348,16 +409,15 @@ export default function SettingsPage() {
                 <label className="block text-xs font-medium text-slate-700 mb-1">
                   Undertime Cutoff Offset (minutes)
                 </label>
-                <select
-                  value={undertimeCutoffOffsetMinutes}
-                  onChange={(e) =>
-                    setUndertimeCutoffOffsetMinutes(Number(e.target.value))
-                  }
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm"
-                >
-                  <option value={0}>0 mins — Exact shift end (e.g., 6:00 PM is on-time)</option>
-                  <option value={1}>+1 min — Strict (e.g., before 6:01 PM warns undertime)</option>
-                </select>
+                <Select
+                  value={String(undertimeCutoffOffsetMinutes)}
+                  onChange={(v) => setUndertimeCutoffOffsetMinutes(Number(v))}
+                  className="w-full"
+                  options={[
+                    { value: "0", label: "0 mins — Exact shift end (e.g., 6:00 PM)" },
+                    { value: "1", label: "+1 min — Strict (before 6:01 PM warns undertime)" },
+                  ]}
+                />
               </div>
             </div>
 

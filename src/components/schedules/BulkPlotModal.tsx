@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
+import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/ToastProvider";
 import type { ShiftTemplateDto } from "./PlotShiftModal";
 
@@ -189,18 +190,13 @@ export function BulkPlotModal({
             <label className="block text-xs font-medium text-slate-700 mb-1">
               Department
             </label>
-            <select
+            <Select
               value={departmentId}
-              onChange={(e) => setDepartmentId(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white"
-            >
-              <option value="">Choose department...</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
+              onChange={setDepartmentId}
+              placeholder="Choose department..."
+              className="w-full"
+              options={departments.map((d) => ({ value: d.id, label: d.name }))}
+            />
           </div>
         )}
 

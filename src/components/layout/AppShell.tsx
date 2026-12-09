@@ -5,12 +5,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   CalendarDays,
-  CalendarOff,
-  Clock,
+  ClipboardCheck,
   ClipboardList,
   KeyRound,
+  LayoutDashboard,
   LogOut,
   Menu,
+  ReceiptText,
   Settings,
   Users,
   X,
@@ -56,7 +57,7 @@ export function AppShell({
   const [pwOpen, setPwOpen] = useState(false);
 
   const navItems: NavItem[] = [
-    { href: "/dashboard", label: "Today", icon: Clock },
+    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     {
       href: "/schedules",
       label: user.role === "EMPLOYEE" ? "My Schedule" : "Schedules",
@@ -64,14 +65,15 @@ export function AppShell({
     },
     { href: "/attendance", label: "Attendance", icon: ClipboardList },
     {
-      href: "/leaves",
-      label: "Leaves",
-      icon: CalendarOff,
+      href: "/requests",
+      label: user.role === "EMPLOYEE" ? "My Requests" : "Requests",
+      icon: ClipboardCheck,
       badge:
         user.role !== "EMPLOYEE" && pendingLeavesCount > 0
           ? pendingLeavesCount
           : undefined,
     },
+    { href: "/payslips", label: "Payslips", icon: ReceiptText },
     ...(user.role !== "EMPLOYEE"
       ? [
           {

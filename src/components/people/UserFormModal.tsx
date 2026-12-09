@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
+import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/ToastProvider";
 import type { Role } from "@/lib/constants";
 
@@ -15,6 +16,7 @@ export type UserRowDto = {
   jobTitle: string;
   departmentId: string | null;
   departmentName: string;
+  monthlySalary?: number | null;
   hireDate: string;
   isActive: boolean;
   canEdit: boolean;
@@ -45,6 +47,7 @@ export function UserFormModal({
   const [role, setRole] = useState<Role>("EMPLOYEE");
   const [jobTitle, setJobTitle] = useState("");
   const [departmentId, setDepartmentId] = useState("");
+  const [monthlySalary, setMonthlySalary] = useState("45000");
   const [hireDate, setHireDate] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -58,6 +61,7 @@ export function UserFormModal({
       setRole(editingUser.role);
       setJobTitle(editingUser.jobTitle);
       setDepartmentId(editingUser.departmentId ?? "");
+      setMonthlySalary(String(editingUser.monthlySalary ?? 0));
       setHireDate(editingUser.hireDate.slice(0, 10));
     } else {
       setEmployeeCode(`EMP-${Math.floor(100 + Math.random() * 900)}`);
@@ -67,6 +71,7 @@ export function UserFormModal({
       setRole("EMPLOYEE");
       setJobTitle("");
       setDepartmentId(departments[0]?.id ?? "");
+      setMonthlySalary("45000");
       setHireDate(new Date().toISOString().slice(0, 10));
     }
   }, [open, editingUser, departments]);
@@ -82,6 +87,7 @@ export function UserFormModal({
         role,
         jobTitle,
         departmentId: departmentId || null,
+        monthlySalary: Math.max(0, Number(monthlySalary) || 0),
         hireDate: hireDate ? `${hireDate}T00:00:00.000Z` : undefined,
         ...(password ? { password } : {}),
       };
@@ -139,18 +145,21 @@ export function UserFormModal({
             <label className="block text-xs font-medium text-slate-700 mb-1">
               Role
             </label>
-            <select
+            <Select
               value={role}
-              onChange={(e) => setRole(e.target.value as Role)}
+              onChange={(v) => setRole(v as Role)}
               disabled={actorRole !== "SUPER_ADMIN"}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm disabled:bg-slate-50"
-            >
-              <option value="EMPLOYEE">Employee</option>
-              {actorRole === "SUPER_ADMIN" && <option value="ADMIN">Admin</option>}
-              {actorRole === "SUPER_ADMIN" && (
-                <option value="SUPER_ADMIN">Super Admin</option>
-              )}
-            </select>
+              className="w-full"
+              options={[
+                { value: "EMPLOYEE", label: "Employee" },
+                ...(actorRole === "SUPER_ADMIN"
+                  ? [
+                      { value: "ADMIN", label: "Admin" },
+                      { value: "SUPER_ADMIN", label: "Super Admin" },
+                    ]
+                  : []),
+              ]}
+            />
           </div>
         </div>
 
@@ -200,19 +209,30 @@ export function UserFormModal({
             <label className="block text-xs font-medium text-slate-700 mb-1">
               Department
             </label>
-            <select
+            <Select
               value={departmentId}
-              onChange={(e) => setDepartmentId(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
-            >
-              <option value="">Unassigned</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
+              onChange={setDepartmentId}
+              className="w-full"
+              options={[
+                { value: "", label: "Unassigned" },
+                ...departments.map((d) => ({ value: d.id, label: d.name })),
+              ]}
+            />
           </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-medium text-slate-700 mb-1">
+            Monthly Base Salary (for Payslip Generation)
+          </label>
+          <input
+            type="number"
+            min={0}
+            step="100"
+            value={monthlySalary}
+            onChange={(e) => setMonthlySalary(e.target.value)}
+            className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm tabular-nums"
+          />
         </div>
 
         <div className="grid grid-cols-2 gap-3">

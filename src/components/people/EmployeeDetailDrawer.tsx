@@ -182,6 +182,14 @@ export function EmployeeDetailDrawer({
                     <span className="text-slate-400">Hire Date:</span>{" "}
                     {detail.user.hireDate.slice(0, 10)}
                   </p>
+                  {typeof detail.user.monthlySalary === "number" && (
+                    <p className="tabular-nums">
+                      <span className="text-slate-400">Monthly Base Salary:</span>{" "}
+                      <strong className="text-slate-800">
+                        {detail.user.monthlySalary.toLocaleString()}
+                      </strong>
+                    </p>
+                  )}
                 </div>
                 {detail.user.canEdit && (
                   <div className="flex flex-wrap gap-2 pt-1">

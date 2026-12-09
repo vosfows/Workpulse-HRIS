@@ -1,10 +1,9 @@
 import React from "react";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
-import { prisma } from "@/lib/db";
 import { getEffectiveNow, isDemoMode } from "@/lib/demo-clock";
 import { getCompanyRules } from "@/lib/attendance-engine";
-import { isAdminOrSuper } from "@/lib/rbac";
+import { countReviewablePendingRequests } from "@/lib/attendance-request-service";
 import { AppShell } from "@/components/layout/AppShell";
 
 export default async function AuthenticatedAppLayout({
@@ -17,19 +16,10 @@ export default async function AuthenticatedAppLayout({
     redirect("/login");
   }
 
-  const [rules, { now, isSimulated }, pendingLeavesCount] = await Promise.all([
+  const [rules, { now, isSimulated }, pendingCounts] = await Promise.all([
     getCompanyRules(),
     getEffectiveNow(),
-    isAdminOrSuper(user.role)
-      ? prisma.leaveRequest.count({
-          where: {
-            status: "PENDING",
-            ...(user.role === "ADMIN"
-              ? { user: { role: "EMPLOYEE" }, userId: { not: user.id } }
-              : {}),
-          },
-        })
-      : Promise.resolve(0),
+    countReviewablePendingRequests(user),
   ]);
 
   return (
@@ -41,7 +31,7 @@ export default async function AuthenticatedAppLayout({
       demoMode={isDemoMode()}
       effectiveNowIso={now.toISOString()}
       isSimulated={isSimulated}
-      pendingLeavesCount={pendingLeavesCount}
+      pendingLeavesCount={pendingCounts.totalPending}
     >
       {children}
     </AppShell>
