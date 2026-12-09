@@ -3,7 +3,11 @@ import { z } from "zod";
 import { requireAuth } from "@/lib/auth";
 import { getEffectiveNow } from "@/lib/demo-clock";
 import { getCompanyRules } from "@/lib/attendance-engine";
-import { getWeeklyScheduleGrid, upsertSchedule } from "@/lib/schedule-service";
+import {
+  getMonthlyScheduleCalendar,
+  getWeeklyScheduleGrid,
+  upsertSchedule,
+} from "@/lib/schedule-service";
 import { getMondayOfWeek, getWorkDateInTz, HHMM_REGEX, WORK_DATE_REGEX } from "@/lib/time";
 import { handleApiError } from "@/lib/http";
 
@@ -24,6 +28,19 @@ export async function GET(req: Request) {
     const today = getWorkDateInTz(now, rules.timezone);
 
     const { searchParams } = new URL(req.url);
+    const view = searchParams.get("view") || "week";
+
+    if (view === "month") {
+      const month = searchParams.get("month") || today.slice(0, 7);
+      const userId = searchParams.get("userId") || undefined;
+      const calendar = await getMonthlyScheduleCalendar(actor, {
+        month,
+        userId,
+        todayWorkDate: today,
+      });
+      return NextResponse.json({ ...calendar, timezone: rules.timezone });
+    }
+
     const weekStart = searchParams.get("weekStart") || getMondayOfWeek(today);
     const departmentId = searchParams.get("departmentId") || undefined;
     const search = searchParams.get("search") || undefined;

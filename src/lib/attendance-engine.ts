@@ -24,6 +24,13 @@ import {
   WORK_DATE_REGEX,
   zonedDateTimeToUtc,
 } from "./time";
+import {
+  getPhHolidayForDate,
+  getPhHolidaysInRange,
+  isPhHolidaysEnabled,
+  type PhHoliday,
+  type PhHolidayType,
+} from "./ph-holidays";
 
 export type CompanyRules = {
   companyName: string;
@@ -119,6 +126,7 @@ export type TodayAttendanceState = {
     startDate: string;
     endDate: string;
   } | null;
+  holiday: PhHoliday | null;
   clockInOpensAt: string | null;
   message: string;
 };
@@ -225,6 +233,9 @@ export async function getTodayAttendanceState(
   const rules = await getCompanyRules(db);
   const tz = rules.timezone;
 
+  const resolveHoliday = (wd: string): PhHoliday | null =>
+    isPhHolidaysEnabled() ? getPhHolidayForDate(wd) : null;
+
   // 1. Check open CLOCKED_IN record (auto-closing any stale >12h shift)
   const openRec = await autoCloseStaleOpenRecords(userId, effectiveNow, db);
   if (openRec) {
@@ -250,6 +261,7 @@ export async function getTodayAttendanceState(
         : null,
       record: serializeRecord(openRec),
       leaveInfo: null,
+      holiday: resolveHoliday(openRec.workDate),
       clockInOpensAt: null,
       message: openRec.isLate
         ? `Clocked in (${openRec.lateMinutes}m late). Remember to clock out at shift end.`
@@ -260,6 +272,7 @@ export async function getTodayAttendanceState(
   // 2. Resolve active schedule (yesterday overnight or today)
   const resolved = await resolveActiveScheduleForClockIn(userId, effectiveNow, tz, db);
   const { schedule, window: shiftWindow, workDate } = resolved;
+  const holiday = resolveHoliday(workDate);
 
   // 3. Check if already completed (or missed) for resolved workDate
   const existingRec = await db.attendanceRecord.findUnique({
@@ -283,6 +296,7 @@ export async function getTodayAttendanceState(
         : null,
       record: serializeRecord(existingRec),
       leaveInfo: null,
+      holiday,
       clockInOpensAt: null,
       message:
         existingRec.status === "MISSED_CLOCK_OUT"
@@ -325,6 +339,7 @@ export async function getTodayAttendanceState(
         startDate: approvedLeave.startDate,
         endDate: approvedLeave.endDate,
       },
+      holiday,
       clockInOpensAt: null,
       message: `You are on approved ${approvedLeave.leaveType.name} today.`,
     };
@@ -338,6 +353,7 @@ export async function getTodayAttendanceState(
       schedule: null,
       record: null,
       leaveInfo: null,
+      holiday,
       clockInOpensAt: null,
       message: "No shift plotted for today. Contact your Admin if you need to work.",
     };
@@ -358,6 +374,7 @@ export async function getTodayAttendanceState(
       },
       record: null,
       leaveInfo: null,
+      holiday,
       clockInOpensAt: null,
       message: "Today is plotted as your Rest Day.",
     };
@@ -385,6 +402,7 @@ export async function getTodayAttendanceState(
       schedule: scheduleDto,
       record: null,
       leaveInfo: null,
+      holiday,
       clockInOpensAt: opensAt.toISOString(),
       message: `Clock-in window opens at ${formatTimeInTz(opensAt, tz)}.`,
     };
@@ -398,6 +416,7 @@ export async function getTodayAttendanceState(
       schedule: scheduleDto,
       record: null,
       leaveInfo: null,
+      holiday,
       clockInOpensAt: null,
       message: "Your scheduled shift has already ended. Contact your Admin for manual entry.",
     };
@@ -415,10 +434,13 @@ export async function getTodayAttendanceState(
     schedule: scheduleDto,
     record: null,
     leaveInfo: null,
+    holiday,
     clockInOpensAt: null,
     message: isLate
       ? `Clocking in now will be marked as Late (${lateMinutes} min${lateMinutes === 1 ? "" : "s"}).`
-      : "Ready to clock in for your shift.",
+      : holiday
+        ? `Holiday shift (${holiday.name} — ${holiday.payTag}). Ready to clock in.`
+        : "Ready to clock in for your shift.",
   };
 }
 
@@ -842,6 +864,9 @@ export type DtrRow = {
   workedMinutes: number;
   adjustmentReason: string | null;
   leaveTypeName: string | null;
+  holidayName: string | null;
+  holidayType: PhHolidayType | null;
+  holidayPayTag: string | null;
 };
 
 export type DtrQueryParams = {
@@ -948,6 +973,10 @@ export async function getMergedDtrRows(
   for (const k of recordMap.keys()) keySet.add(k);
   for (const k of leaveMap.keys()) keySet.add(k);
 
+  const holidaysByDate = isPhHolidaysEnabled()
+    ? getPhHolidaysInRange(startDate, endDate)
+    : {};
+
   const merged: DtrRow[] = [];
 
   for (const key of keySet) {
@@ -957,6 +986,7 @@ export async function getMergedDtrRows(
     const sched = scheduleMap.get(key) ?? null;
     const rec = recordMap.get(key) ?? null;
     const leaveTypeName = leaveMap.get(key) ?? null;
+    const holiday = holidaysByDate[workDate] ?? null;
 
     let displayStatus: DtrDisplayStatus;
     if (rec) {
@@ -1001,6 +1031,9 @@ export async function getMergedDtrRows(
       workedMinutes: rec?.workedMinutes ?? 0,
       adjustmentReason: rec?.adjustmentReason ?? null,
       leaveTypeName,
+      holidayName: holiday?.name ?? null,
+      holidayType: holiday?.type ?? null,
+      holidayPayTag: holiday?.payTag ?? null,
     });
   }
 
@@ -1044,6 +1077,7 @@ export function serializeDtrCsv(rows: DtrRow[], timeZone: string): string {
     "Employee Name",
     "Department",
     "Work Date",
+    "Holiday",
     "Shift Start",
     "Shift End",
     "Clock In",
@@ -1063,6 +1097,7 @@ export function serializeDtrCsv(rows: DtrRow[], timeZone: string): string {
         r.employeeName,
         r.departmentName,
         r.workDate,
+        r.holidayName ? `${r.holidayName} (${r.holidayPayTag})` : "",
         r.shiftStart ?? "",
         r.shiftEnd ?? "",
         r.clockInAt ? formatTimeInTz(new Date(r.clockInAt), timeZone) : "",

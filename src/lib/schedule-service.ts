@@ -14,6 +14,13 @@ import {
   HHMM_REGEX,
   WORK_DATE_REGEX,
 } from "./time";
+import {
+  getMonthCalendarBounds,
+  getPhHolidaysInRange,
+  isPhHolidaysEnabled,
+  MONTH_YYYYMM_REGEX,
+  type PhHoliday,
+} from "./ph-holidays";
 
 export type UpsertScheduleInput = {
   userId: string;
@@ -125,6 +132,10 @@ export async function getWeeklyScheduleGrid(
     };
   }
 
+  const holidaysByDate: Record<string, PhHoliday> = isPhHolidaysEnabled()
+    ? getPhHolidaysInRange(monday, sunday)
+    : {};
+
   return {
     weekStart: monday,
     weekDates,
@@ -141,6 +152,166 @@ export async function getWeeklyScheduleGrid(
     schedulesByUserDate,
     leavesByUserDate,
     attendanceByUserDate,
+    holidaysByDate,
+  };
+}
+
+export async function getMonthlyScheduleCalendar(
+  actor: SessionUser,
+  params: { month: string; userId?: string; todayWorkDate: string },
+  db: PrismaClient = defaultPrisma
+) {
+  if (!MONTH_YYYYMM_REGEX.test(params.month)) {
+    throw new AppError(400, "INVALID_MONTH", "month must use YYYY-MM format");
+  }
+
+  const targetUserId =
+    isAdminOrSuper(actor.role) && params.userId ? params.userId : actor.id;
+
+  const employee = await db.user.findUnique({
+    where: { id: targetUserId },
+    include: { department: true },
+  });
+  if (!employee) {
+    throw new AppError(404, "USER_NOT_FOUND", "Employee not found");
+  }
+
+  const bounds = getMonthCalendarBounds(params.month);
+  const { firstDate, lastDate, gridStartDate, gridEndDate, gridDates } = bounds;
+
+  const [schedules, leaves, attendance] = await Promise.all([
+    db.schedule.findMany({
+      where: {
+        userId: employee.id,
+        workDate: { gte: gridStartDate, lte: gridEndDate },
+      },
+    }),
+    db.leaveRequest.findMany({
+      where: {
+        userId: employee.id,
+        status: "APPROVED",
+        startDate: { lte: gridEndDate },
+        endDate: { gte: gridStartDate },
+      },
+      include: { leaveType: true },
+    }),
+    db.attendanceRecord.findMany({
+      where: {
+        userId: employee.id,
+        workDate: { gte: gridStartDate, lte: gridEndDate },
+      },
+      select: {
+        id: true,
+        workDate: true,
+        status: true,
+        isLate: true,
+        lateMinutes: true,
+        isUndertime: true,
+        undertimeMinutes: true,
+        clockInAt: true,
+        clockOutAt: true,
+      },
+    }),
+  ]);
+
+  const schedulesByDate: Record<string, Schedule> = {};
+  for (const s of schedules) {
+    schedulesByDate[s.workDate] = s;
+  }
+
+  const leavesByDate: Record<string, { leaveTypeName: string; code: string }> = {};
+  for (const lv of leaves) {
+    const start = lv.startDate < gridStartDate ? gridStartDate : lv.startDate;
+    const end = lv.endDate > gridEndDate ? gridEndDate : lv.endDate;
+    for (const d of enumerateWorkDates(start, end)) {
+      leavesByDate[d] = {
+        leaveTypeName: lv.leaveType.name,
+        code: lv.leaveType.code,
+      };
+    }
+  }
+
+  const attendanceByDate: Record<
+    string,
+    {
+      id: string;
+      status: string;
+      isLate: boolean;
+      lateMinutes: number;
+      isUndertime: boolean;
+      undertimeMinutes: number;
+      clockInAt: string;
+      clockOutAt: string | null;
+    }
+  > = {};
+  for (const a of attendance) {
+    attendanceByDate[a.workDate] = {
+      id: a.id,
+      status: a.status,
+      isLate: a.isLate,
+      lateMinutes: a.lateMinutes,
+      isUndertime: a.isUndertime,
+      undertimeMinutes: a.undertimeMinutes,
+      clockInAt: a.clockInAt.toISOString(),
+      clockOutAt: a.clockOutAt ? a.clockOutAt.toISOString() : null,
+    };
+  }
+
+  const holidaysByDate: Record<string, PhHoliday> = isPhHolidaysEnabled()
+    ? getPhHolidaysInRange(gridStartDate, gridEndDate)
+    : {};
+
+  // Compute monthly summary strictly for dates within [firstDate..lastDate]
+  const monthDates = enumerateWorkDates(firstDate, lastDate);
+  let workdaysCount = 0;
+  let restDaysCount = 0;
+  let leaveDaysCount = 0;
+  let phHolidaysCount = 0;
+  let holidayShiftsCount = 0;
+
+  for (const d of monthDates) {
+    const sched = schedulesByDate[d];
+    const leave = leavesByDate[d];
+    const holiday = holidaysByDate[d];
+
+    if (holiday) phHolidaysCount++;
+    if (leave) {
+      leaveDaysCount++;
+    } else if (sched) {
+      if (sched.isRestDay) {
+        restDaysCount++;
+      } else {
+        workdaysCount++;
+        if (holiday) holidayShiftsCount++;
+      }
+    }
+  }
+
+  return {
+    month: params.month,
+    firstDate,
+    lastDate,
+    gridDates,
+    todayWorkDate: params.todayWorkDate,
+    employee: {
+      id: employee.id,
+      employeeCode: employee.employeeCode,
+      name: employee.name,
+      role: employee.role as Role,
+      jobTitle: employee.jobTitle,
+      departmentName: employee.department?.name ?? "Unassigned",
+    },
+    schedulesByDate,
+    leavesByDate,
+    attendanceByDate,
+    holidaysByDate,
+    summary: {
+      workdaysCount,
+      restDaysCount,
+      leaveDaysCount,
+      phHolidaysCount,
+      holidayShiftsCount,
+    },
   };
 }
 

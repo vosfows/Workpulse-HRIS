@@ -355,6 +355,9 @@ describe("Task 3: Attendance engine, Undertime modal gate, and Schedule-joined D
           workedMinutes: 505,
           adjustmentReason: null,
           leaveTypeName: null,
+          holidayName: null,
+          holidayType: null,
+          holidayPayTag: null,
         },
       ],
       TZ
