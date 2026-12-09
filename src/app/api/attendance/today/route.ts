@@ -9,6 +9,7 @@ import {
   getTodayAttendanceState,
 } from "@/lib/attendance-engine";
 import { ensureLeaveBalancesForYear } from "@/lib/leave-service";
+import { countReviewablePendingRequests } from "@/lib/attendance-request-service";
 import { addDaysToWorkDate, getWorkDateInTz } from "@/lib/time";
 import { handleApiError } from "@/lib/http";
 
@@ -65,21 +66,14 @@ export async function GET() {
     let todayTeamRows = null;
 
     if (isAdminOrSuper(actor.role)) {
-      const [{ rows }, pendingLeavesCount] = await Promise.all([
+      const [{ rows }, pendingCounts] = await Promise.all([
         getMergedDtrRows({
           actor,
           startDate: todayWorkDate,
           endDate: todayWorkDate,
           effectiveNow,
         }),
-        prisma.leaveRequest.count({
-          where: {
-            status: "PENDING",
-            ...(actor.role === "ADMIN"
-              ? { user: { role: "EMPLOYEE" }, userId: { not: actor.id } }
-              : {}),
-          },
-        }),
+        countReviewablePendingRequests(actor),
       ]);
 
       teamPulse = {
@@ -93,7 +87,7 @@ export async function GET() {
         lateToday: rows.filter((r) => r.isLate).length,
         undertimeToday: rows.filter((r) => r.isUndertime).length,
         onLeaveToday: rows.filter((r) => r.displayStatus === "ON_LEAVE").length,
-        pendingLeavesCount,
+        pendingLeavesCount: pendingCounts.totalPending,
       };
       todayTeamRows = rows;
     }

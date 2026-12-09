@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, CalendarDays, CalendarOff, CheckCircle2, Clock4 } from "lucide-react";
 import { ClockHeroCard } from "@/components/dashboard/ClockHeroCard";
 import { TeamPulseSection } from "@/components/dashboard/TeamPulseSection";
+import { AnnouncementsSection } from "@/components/dashboard/AnnouncementsSection";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -128,6 +129,11 @@ export default function DashboardPage() {
         isSimulated={data.isSimulated}
         todayState={data.todayState}
         onRefresh={load}
+      />
+
+      {/* Company Events & Announcements */}
+      <AnnouncementsSection
+        canManage={me.role === "SUPER_ADMIN" || me.role === "ADMIN"}
       />
 
       {/* Admin / Super Admin Team Pulse */}

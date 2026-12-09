@@ -56,11 +56,11 @@ export function TeamPulseSection({
       tone: "text-sky-600 bg-sky-50",
     },
     {
-      label: "Pending Leaves",
+      label: "Pending Requests",
       value: teamPulse.pendingLeavesCount,
       icon: CheckCircle2,
       tone: "text-emerald-600 bg-emerald-50",
-      href: "/leaves",
+      href: "/requests",
     },
   ];
 
