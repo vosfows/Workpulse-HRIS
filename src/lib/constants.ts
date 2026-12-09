@@ -29,6 +29,38 @@ export const LEAVE_STATUSES = [
 ] as const;
 export type LeaveStatus = (typeof LEAVE_STATUSES)[number];
 
+export const ANNOUNCEMENT_CATEGORIES = [
+  "ANNOUNCEMENT",
+  "EVENT",
+  "MEMO",
+] as const;
+export type AnnouncementCategory = (typeof ANNOUNCEMENT_CATEGORIES)[number];
+export const AnnouncementCategorySchema = z.enum(ANNOUNCEMENT_CATEGORIES);
+
+export const ATTENDANCE_REQUEST_TYPES = [
+  "CHANGE_ATTENDANCE",
+  "CHANGE_SHIFT",
+  "OVERTIME",
+  "RESTDAY_WORK",
+  "DISPUTE",
+] as const;
+export type AttendanceRequestType = (typeof ATTENDANCE_REQUEST_TYPES)[number];
+export const AttendanceRequestTypeSchema = z.enum(ATTENDANCE_REQUEST_TYPES);
+
+export const DISPUTE_CATEGORIES = [
+  "MISSING_PUNCH",
+  "LATE_UNDERTIME",
+  "HOLIDAY_PAY",
+  "OVERTIME_PAY",
+  "PAYSLIP_DEDUCTION",
+  "OTHER",
+] as const;
+export type DisputeCategory = (typeof DISPUTE_CATEGORIES)[number];
+export const DisputeCategorySchema = z.enum(DISPUTE_CATEGORIES);
+
+export const PAYSLIP_STATUSES = ["DRAFT", "PUBLISHED"] as const;
+export type PayslipStatus = (typeof PAYSLIP_STATUSES)[number];
+
 export const DEFAULT_COMPANY_SETTINGS = {
   id: "default",
   companyName: "WorkPulse HRIS",
@@ -37,6 +69,9 @@ export const DEFAULT_COMPANY_SETTINGS = {
   lateGraceMinutes: 0,
   undertimeCutoffOffsetMinutes: 0,
   defaultWorkDays: "1,2,3,4,5",
+  currencyCode: "PHP",
+  currencySymbol: "₱",
+  showPhHolidays: true,
 } as const;
 
 export const MAX_DTR_RANGE_DAYS = 90;

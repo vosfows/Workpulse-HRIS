@@ -108,6 +108,7 @@ export async function seedDatabase(
       role: "SUPER_ADMIN",
       jobTitle: "VP of People & Operations",
       dept: "People & Operations",
+      monthlySalary: 110000,
     },
     {
       employeeCode: "EMP-002",
@@ -116,6 +117,7 @@ export async function seedDatabase(
       role: "ADMIN",
       jobTitle: "HR Manager",
       dept: "People & Operations",
+      monthlySalary: 72000,
     },
     {
       employeeCode: "EMP-003",
@@ -124,6 +126,7 @@ export async function seedDatabase(
       role: "ADMIN",
       jobTitle: "People Operations Lead",
       dept: "People & Operations",
+      monthlySalary: 62000,
     },
     {
       employeeCode: "EMP-004",
@@ -132,6 +135,7 @@ export async function seedDatabase(
       role: "EMPLOYEE",
       jobTitle: "Senior Product Designer",
       dept: "Design & Product",
+      monthlySalary: 58000,
     },
     {
       employeeCode: "EMP-005",
@@ -140,6 +144,7 @@ export async function seedDatabase(
       role: "EMPLOYEE",
       jobTitle: "Full-Stack Engineer",
       dept: "Engineering",
+      monthlySalary: 68000,
     },
     {
       employeeCode: "EMP-006",
@@ -148,6 +153,7 @@ export async function seedDatabase(
       role: "EMPLOYEE",
       jobTitle: "Frontend Engineer",
       dept: "Engineering",
+      monthlySalary: 54000,
     },
     {
       employeeCode: "EMP-007",
@@ -156,6 +162,7 @@ export async function seedDatabase(
       role: "EMPLOYEE",
       jobTitle: "Customer Success Specialist",
       dept: "Customer Success",
+      monthlySalary: 42000,
     },
     {
       employeeCode: "EMP-008",
@@ -164,6 +171,7 @@ export async function seedDatabase(
       role: "EMPLOYEE",
       jobTitle: "Support Operations Analyst",
       dept: "Customer Success",
+      monthlySalary: 45000,
     },
     {
       employeeCode: "EMP-009",
@@ -172,6 +180,7 @@ export async function seedDatabase(
       role: "EMPLOYEE",
       jobTitle: "QA Engineer",
       dept: "Engineering",
+      monthlySalary: 48000,
     },
   ];
 
@@ -179,6 +188,12 @@ export async function seedDatabase(
   for (const u of userSpecs) {
     const existing = await client.user.findUnique({ where: { email: u.email } });
     if (existing) {
+      if (existing.monthlySalary === 0) {
+        await client.user.update({
+          where: { id: existing.id },
+          data: { monthlySalary: u.monthlySalary },
+        });
+      }
       userMap.set(u.email, existing.id);
     } else {
       const created = await client.user.create({
@@ -190,6 +205,7 @@ export async function seedDatabase(
           role: u.role,
           jobTitle: u.jobTitle,
           departmentId: deptMap.get(u.dept) ?? null,
+          monthlySalary: u.monthlySalary,
           hireDate: new Date(`${year}-01-15T00:00:00.000Z`),
           isActive: true,
         },
@@ -497,6 +513,216 @@ export async function seedDatabase(
         summary: "Initialized WorkPulse HRIS demo workspace and default company rules",
       },
     });
+  }
+
+  // 10. Seed Events & Announcements (idempotent)
+  const existingAnnouncements = await client.announcement.count();
+  if (existingAnnouncements === 0) {
+    await client.announcement.createMany({
+      data: [
+        {
+          title: "Year-End Town Hall & Team Awards",
+          content:
+            "Join us as we celebrate Q4 milestones, share our 2027 roadmap, and recognize top contributors across Engineering, Design, Operations, and Customer Success. Lunch and refreshments will be provided.",
+          category: "EVENT",
+          eventDate: addDays(today, 8),
+          location: "Main Auditorium & Zoom Live",
+          isPinned: true,
+          isActive: true,
+          createdById: superAdminId,
+        },
+        {
+          title: "Holiday Work & Double Pay Reminder (Dec 24–31)",
+          content:
+            "Employees scheduled to work on Regular Holidays (Christmas Day Dec 25, Rizal Day Dec 30) automatically qualify for Double Pay (2x), and Special Non-Working Days (Dec 24, Dec 31) carry +30% premium pay. Check My Schedule for your plotted shifts.",
+          category: "ANNOUNCEMENT",
+          eventDate: null,
+          location: null,
+          isPinned: true,
+          isActive: true,
+          createdById: adminId,
+        },
+        {
+          title: "Semi-Monthly Cutoff & Attendance Request Deadline",
+          content:
+            "Please submit any Change Attendance, Overtime, or Restday Work requests before the 15th and 30th of the month so approvals reflect automatically in your payslip.",
+          category: "MEMO",
+          eventDate: null,
+          location: null,
+          isPinned: false,
+          isActive: true,
+          createdById: adminId,
+        },
+      ],
+    });
+  }
+
+  // 11. Seed Sample Attendance Requests across types (idempotent)
+  const existingAttReq = await client.attendanceRequest.count();
+  if (existingAttReq === 0) {
+    const nextWorkday = addDays(today, 1);
+    const nextShiftDay = addDays(today, 2);
+    await client.attendanceRequest.createMany({
+      data: [
+        {
+          userId: mayaId,
+          type: "OVERTIME",
+          targetDate: d3,
+          requestedStartTime: "18:00",
+          requestedEndTime: "20:00",
+          requestedHours: 2,
+          reason: "Finalized Q4 product design handoff for engineering sprint",
+          status: "PENDING",
+        },
+        {
+          userId: liamId,
+          type: "CHANGE_ATTENDANCE",
+          targetDate: d2,
+          requestedStartTime: "08:55",
+          requestedEndTime: "18:05",
+          reason: "Forgot to tap Clock Out after evening deployment sync",
+          status: "PENDING",
+        },
+        {
+          userId: sofiaId,
+          type: "CHANGE_SHIFT",
+          targetDate: nextShiftDay,
+          requestedStartTime: "10:00",
+          requestedEndTime: "19:00",
+          reason: "Coordinating UI QA session with EU client stakeholders",
+          status: "PENDING",
+        },
+        {
+          userId: noahId,
+          type: "DISPUTE",
+          targetDate: nextWorkday,
+          disputeCategory: "HOLIDAY_PAY",
+          reason: "Verifying Special Non-Working Day premium credit from last cutoff",
+          status: "PENDING",
+        },
+      ],
+    });
+  }
+
+  // 12. Seed Realistic Published Semi-Monthly Payslips for Demo Accounts (idempotent)
+  const existingPayslips = await client.payslip.count();
+  if (existingPayslips === 0) {
+    const prevMonthDt = new Date(Date.UTC(year, Number(today.slice(5, 7)) - 2, 1));
+    const py = prevMonthDt.getUTCFullYear();
+    const pm = String(prevMonthDt.getUTCMonth() + 1).padStart(2, "0");
+    const lastDayPrevMonth = new Date(
+      Date.UTC(py, prevMonthDt.getUTCMonth() + 1, 0)
+    ).getUTCDate();
+
+    const periods = [
+      {
+        start: `${py}-${pm}-01`,
+        end: `${py}-${pm}-15`,
+        payDate: `${py}-${pm}-15`,
+      },
+      {
+        start: `${py}-${pm}-16`,
+        end: `${py}-${pm}-${String(lastDayPrevMonth).padStart(2, "0")}`,
+        payDate: `${py}-${pm}-${String(lastDayPrevMonth).padStart(2, "0")}`,
+      },
+    ];
+
+    const demoPayslipUsers = [
+      { id: superAdminId, salary: 110000, otHours: 0, lateMins: 0, regHol: 0, allowances: 4000 },
+      { id: adminId, salary: 72000, otHours: 2, lateMins: 0, regHol: 0, allowances: 2500 },
+      { id: mayaId, salary: 58000, otHours: 3, lateMins: 14, regHol: 1, allowances: 2000 },
+      { id: liamId, salary: 68000, otHours: 4, lateMins: 0, regHol: 0, allowances: 2000 },
+    ];
+
+    const r2 = (n: number) => Math.round(n * 100) / 100;
+
+    for (const u of demoPayslipUsers) {
+      for (let i = 0; i < periods.length; i++) {
+        const p = periods[i];
+        const daily = u.salary / 22;
+        const hourly = daily / 8;
+        const minute = hourly / 60;
+        const basicPay = r2(u.salary / 2);
+        const otHrs = i === 1 ? u.otHours : 0;
+        const overtimePay = r2(otHrs * hourly * 1.25);
+        const regHolDays = i === 1 ? u.regHol : 0;
+        const holidayPay = r2(regHolDays * daily);
+        const allowances = u.allowances;
+        const grossPay = r2(basicPay + overtimePay + holidayPay + allowances);
+
+        const lateMins = i === 1 ? u.lateMins : 0;
+        const lateDeduction = r2(lateMins * minute);
+        const sssDeduction = r2((Math.min(u.salary, 30000) * 0.045) / 2);
+        const philhealthDeduction = r2(
+          (Math.min(Math.max(u.salary, 10000), 100000) * 0.025) / 2
+        );
+        const pagibigDeduction = 100;
+        const monthlyTaxable = Math.max(
+          0,
+          u.salary - (sssDeduction * 2 + philhealthDeduction * 2 + 200)
+        );
+        let monthlyTax = 0;
+        if (monthlyTaxable > 66667) {
+          monthlyTax = 8541.8 + (monthlyTaxable - 66667) * 0.25;
+        } else if (monthlyTaxable > 33333) {
+          monthlyTax = 1875 + (monthlyTaxable - 33333) * 0.2;
+        } else if (monthlyTaxable > 20833) {
+          monthlyTax = (monthlyTaxable - 20833) * 0.15;
+        }
+        const taxDeduction = r2(monthlyTax / 2);
+        const totalDeductions = r2(
+          lateDeduction + sssDeduction + philhealthDeduction + pagibigDeduction + taxDeduction
+        );
+        const netPay = r2(Math.max(0, grossPay - totalDeductions));
+
+        await client.payslip.upsert({
+          where: {
+            userId_periodStart_periodEnd: {
+              userId: u.id,
+              periodStart: p.start,
+              periodEnd: p.end,
+            },
+          },
+          update: {},
+          create: {
+            userId: u.id,
+            periodStart: p.start,
+            periodEnd: p.end,
+            payDate: p.payDate,
+            status: "PUBLISHED",
+            monthlySalarySnapshot: u.salary,
+            basicPay,
+            overtimePay,
+            holidayPay,
+            restdayPay: 0,
+            allowances,
+            grossPay,
+            daysWorked: 11,
+            lateMinutes: lateMins,
+            undertimeMinutes: 0,
+            overtimeHours: otHrs,
+            regularHolidayDays: regHolDays,
+            specialHolidayDays: 0,
+            restdayWorkedDays: 0,
+            lateDeduction,
+            undertimeDeduction: 0,
+            sssDeduction,
+            philhealthDeduction,
+            pagibigDeduction,
+            taxDeduction,
+            otherDeductions: 0,
+            totalDeductions,
+            netPay,
+            notes:
+              regHolDays > 0
+                ? "Includes Regular Holiday Double Pay (2x) and approved overtime."
+                : "Regular semi-monthly payroll payout.",
+            generatedById: superAdminId,
+            publishedAt: referenceDate,
+          },
+        });
+      }
+    }
   }
 }
 

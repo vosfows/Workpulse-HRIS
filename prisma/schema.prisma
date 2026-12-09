@@ -16,6 +16,9 @@ model CompanySettings {
   lateGraceMinutes             Int      @default(0)
   undertimeCutoffOffsetMinutes Int      @default(0)
   defaultWorkDays              String   @default("1,2,3,4,5")
+  currencyCode                 String   @default("PHP")
+  currencySymbol               String   @default("₱")
+  showPhHolidays               Boolean  @default(true)
   updatedAt                    DateTime @updatedAt
 }
 
@@ -38,20 +41,26 @@ model User {
   jobTitle     String      @default("Team Member")
   departmentId String?
   department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  monthlySalary Float      @default(0)
   hireDate     DateTime    @default(now())
   isActive     Boolean     @default(true)
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
 
-  sessions           Session[]
-  schedules          Schedule[]         @relation("UserSchedules")
-  createdSchedules   Schedule[]         @relation("CreatedSchedules")
-  attendanceRecords  AttendanceRecord[] @relation("UserAttendance")
-  adjustedAttendance AttendanceRecord[] @relation("AdjustedAttendance")
-  leaveBalances      LeaveBalance[]
-  leaveRequests      LeaveRequest[]     @relation("UserLeaveRequests")
-  reviewedLeaves     LeaveRequest[]     @relation("ReviewedLeaves")
-  auditLogs          AuditLog[]
+  sessions                   Session[]
+  schedules                  Schedule[]          @relation("UserSchedules")
+  createdSchedules           Schedule[]          @relation("CreatedSchedules")
+  attendanceRecords          AttendanceRecord[]  @relation("UserAttendance")
+  adjustedAttendance         AttendanceRecord[]  @relation("AdjustedAttendance")
+  leaveBalances              LeaveBalance[]
+  leaveRequests              LeaveRequest[]      @relation("UserLeaveRequests")
+  reviewedLeaves             LeaveRequest[]      @relation("ReviewedLeaves")
+  announcements              Announcement[]      @relation("CreatedAnnouncements")
+  attendanceRequests         AttendanceRequest[] @relation("UserAttendanceRequests")
+  reviewedAttendanceRequests AttendanceRequest[] @relation("ReviewedAttendanceRequests")
+  payslips                   Payslip[]           @relation("UserPayslips")
+  generatedPayslips          Payslip[]           @relation("GeneratedPayslips")
+  auditLogs                  AuditLog[]
 }
 
 model Session {
@@ -183,4 +192,86 @@ model AuditLog {
   createdAt  DateTime @default(now())
 
   @@index([createdAt])
+}
+
+model Announcement {
+  id          String   @id @default(cuid())
+  title       String
+  content     String
+  category    String   @default("ANNOUNCEMENT") // ANNOUNCEMENT | EVENT | MEMO
+  eventDate   String? // "YYYY-MM-DD"
+  location    String?
+  isPinned    Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  createdById String
+  createdBy   User     @relation("CreatedAnnouncements", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isActive, isPinned, createdAt])
+}
+
+model AttendanceRequest {
+  id                 String    @id @default(cuid())
+  userId             String
+  user               User      @relation("UserAttendanceRequests", fields: [userId], references: [id], onDelete: Cascade)
+  type               String // CHANGE_ATTENDANCE | CHANGE_SHIFT | OVERTIME | RESTDAY_WORK | DISPUTE
+  targetDate         String // "YYYY-MM-DD"
+  requestedStartTime String? // "HH:mm"
+  requestedEndTime   String? // "HH:mm"
+  requestedHours     Float?
+  disputeCategory    String?
+  reason             String
+  status             String    @default("PENDING") // PENDING | APPROVED | REJECTED | CANCELLED
+  reviewedById       String?
+  reviewedBy         User?     @relation("ReviewedAttendanceRequests", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt         DateTime?
+  reviewNote         String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([userId, type, status])
+  @@index([status, type])
+}
+
+model Payslip {
+  id                    String    @id @default(cuid())
+  userId                String
+  user                  User      @relation("UserPayslips", fields: [userId], references: [id], onDelete: Cascade)
+  periodStart           String // "YYYY-MM-DD"
+  periodEnd             String // "YYYY-MM-DD"
+  payDate               String // "YYYY-MM-DD"
+  status                String    @default("DRAFT") // DRAFT | PUBLISHED
+  monthlySalarySnapshot Float     @default(0)
+  basicPay              Float     @default(0)
+  overtimePay           Float     @default(0)
+  holidayPay            Float     @default(0)
+  restdayPay            Float     @default(0)
+  allowances            Float     @default(0)
+  grossPay              Float     @default(0)
+  daysWorked            Int       @default(0)
+  lateMinutes           Int       @default(0)
+  undertimeMinutes      Int       @default(0)
+  overtimeHours         Float     @default(0)
+  regularHolidayDays    Int       @default(0)
+  specialHolidayDays    Int       @default(0)
+  restdayWorkedDays     Int       @default(0)
+  lateDeduction         Float     @default(0)
+  undertimeDeduction    Float     @default(0)
+  sssDeduction          Float     @default(0)
+  philhealthDeduction   Float     @default(0)
+  pagibigDeduction      Float     @default(0)
+  taxDeduction          Float     @default(0)
+  otherDeductions       Float     @default(0)
+  totalDeductions       Float     @default(0)
+  netPay                Float     @default(0)
+  notes                 String?
+  generatedById         String?
+  generatedBy           User?     @relation("GeneratedPayslips", fields: [generatedById], references: [id], onDelete: SetNull)
+  publishedAt           DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([userId, periodStart, periodEnd])
+  @@index([userId, status])
 }

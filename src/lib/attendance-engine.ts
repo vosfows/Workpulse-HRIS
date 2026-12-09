@@ -25,9 +25,9 @@ import {
   zonedDateTimeToUtc,
 } from "./time";
 import {
+  effectiveShowPhHolidays,
   getPhHolidayForDate,
   getPhHolidaysInRange,
-  isPhHolidaysEnabled,
   type PhHoliday,
   type PhHolidayType,
 } from "./ph-holidays";
@@ -39,6 +39,9 @@ export type CompanyRules = {
   lateGraceMinutes: number;
   undertimeCutoffOffsetMinutes: number;
   defaultWorkDays: string;
+  currencyCode: string;
+  currencySymbol: string;
+  showPhHolidays: boolean;
 };
 
 export async function getCompanyRules(
@@ -234,7 +237,7 @@ export async function getTodayAttendanceState(
   const tz = rules.timezone;
 
   const resolveHoliday = (wd: string): PhHoliday | null =>
-    isPhHolidaysEnabled() ? getPhHolidayForDate(wd) : null;
+    effectiveShowPhHolidays(rules.showPhHolidays) ? getPhHolidayForDate(wd) : null;
 
   // 1. Check open CLOCKED_IN record (auto-closing any stale >12h shift)
   const openRec = await autoCloseStaleOpenRecords(userId, effectiveNow, db);
@@ -973,7 +976,7 @@ export async function getMergedDtrRows(
   for (const k of recordMap.keys()) keySet.add(k);
   for (const k of leaveMap.keys()) keySet.add(k);
 
-  const holidaysByDate = isPhHolidaysEnabled()
+  const holidaysByDate = effectiveShowPhHolidays(rules.showPhHolidays)
     ? getPhHolidaysInRange(startDate, endDate)
     : {};
 

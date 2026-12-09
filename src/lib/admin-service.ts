@@ -17,6 +17,7 @@ export type CreateUserInput = {
   role: Role;
   jobTitle: string;
   departmentId?: string | null;
+  monthlySalary?: number;
   hireDate?: string;
 };
 
@@ -49,6 +50,7 @@ export async function createUserAccount(
           role: input.role,
           jobTitle: input.jobTitle.trim() || "Team Member",
           departmentId: input.departmentId || null,
+          monthlySalary: input.monthlySalary ?? 0,
           hireDate: input.hireDate ? new Date(input.hireDate) : new Date(),
           isActive: true,
         },
@@ -90,6 +92,7 @@ export type UpdateUserInput = {
   role?: Role;
   jobTitle?: string;
   departmentId?: string | null;
+  monthlySalary?: number;
   hireDate?: string;
   isActive?: boolean;
 };
@@ -145,6 +148,7 @@ export async function updateUserAccount(
       : { disconnect: true };
   }
   if (input.hireDate !== undefined) data.hireDate = new Date(input.hireDate);
+  if (input.monthlySalary !== undefined) data.monthlySalary = Math.max(0, input.monthlySalary);
   if (input.isActive !== undefined) data.isActive = input.isActive;
   if (input.password && input.password.trim().length > 0) {
     data.passwordHash = await hashPassword(input.password);
@@ -358,6 +362,9 @@ export async function updateCompanySettings(
     lateGraceMinutes?: number;
     undertimeCutoffOffsetMinutes?: number;
     defaultWorkDays?: string;
+    currencyCode?: string;
+    currencySymbol?: string;
+    showPhHolidays?: boolean;
   },
   db: PrismaClient = defaultPrisma
 ) {
@@ -404,6 +411,9 @@ export async function updateCompanySettings(
         ? { undertimeCutoffOffsetMinutes: input.undertimeCutoffOffsetMinutes }
         : {}),
       ...(input.defaultWorkDays !== undefined ? { defaultWorkDays: input.defaultWorkDays } : {}),
+      ...(input.currencyCode !== undefined ? { currencyCode: input.currencyCode.trim().toUpperCase() } : {}),
+      ...(input.currencySymbol !== undefined ? { currencySymbol: input.currencySymbol.trim() } : {}),
+      ...(input.showPhHolidays !== undefined ? { showPhHolidays: input.showPhHolidays } : {}),
     },
     create: {
       ...DEFAULT_COMPANY_SETTINGS,
@@ -415,6 +425,9 @@ export async function updateCompanySettings(
         ? { undertimeCutoffOffsetMinutes: input.undertimeCutoffOffsetMinutes }
         : {}),
       ...(input.defaultWorkDays ? { defaultWorkDays: input.defaultWorkDays } : {}),
+      ...(input.currencyCode ? { currencyCode: input.currencyCode.trim().toUpperCase() } : {}),
+      ...(input.currencySymbol ? { currencySymbol: input.currencySymbol.trim() } : {}),
+      ...(input.showPhHolidays !== undefined ? { showPhHolidays: input.showPhHolidays } : {}),
     },
   });
 

@@ -19,6 +19,7 @@ const UpdateUserSchema = z.object({
   role: RoleSchema.optional(),
   jobTitle: z.string().min(1).max(100).optional(),
   departmentId: z.string().nullable().optional(),
+  monthlySalary: z.number().min(0).max(10_000_000).optional(),
   hireDate: z.string().optional(),
   isActive: z.boolean().optional(),
 });
@@ -71,6 +72,10 @@ export async function GET(
         jobTitle: user.jobTitle,
         departmentId: user.departmentId,
         departmentName: user.department?.name ?? "Unassigned",
+        monthlySalary:
+          canManageUser(actor, user.role as Role) || actor.id === user.id
+            ? user.monthlySalary
+            : null,
         hireDate: user.hireDate.toISOString(),
         isActive: user.isActive,
         canEdit: canManageUser(actor, user.role as Role),
@@ -115,6 +120,7 @@ export async function PATCH(
         jobTitle: updated.jobTitle,
         departmentId: updated.departmentId,
         departmentName: updated.department?.name ?? "Unassigned",
+        monthlySalary: updated.monthlySalary,
         hireDate: updated.hireDate.toISOString(),
         isActive: updated.isActive,
       },

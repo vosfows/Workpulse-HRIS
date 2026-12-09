@@ -18,6 +18,7 @@ const CreateUserSchema = z.object({
   role: RoleSchema.default("EMPLOYEE"),
   jobTitle: z.string().min(1, "Job title is required").max(100),
   departmentId: z.string().nullable().optional(),
+  monthlySalary: z.number().min(0).max(10_000_000).optional(),
   hireDate: z.string().optional(),
 });
 
@@ -60,6 +61,7 @@ export async function GET(req: Request) {
         jobTitle: u.jobTitle,
         departmentId: u.departmentId,
         departmentName: u.department?.name ?? "Unassigned",
+        monthlySalary: canManageUser(actor, u.role as Role) || u.id === actor.id ? u.monthlySalary : null,
         hireDate: u.hireDate.toISOString(),
         isActive: u.isActive,
         canEdit: canManageUser(actor, u.role as Role),
@@ -90,6 +92,7 @@ export async function POST(req: Request) {
           jobTitle: created.jobTitle,
           departmentId: created.departmentId,
           departmentName: created.department?.name ?? "Unassigned",
+          monthlySalary: created.monthlySalary,
           hireDate: created.hireDate.toISOString(),
           isActive: created.isActive,
         },

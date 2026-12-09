@@ -13,6 +13,9 @@ const UpdateSettingsSchema = z.object({
   lateGraceMinutes: z.number().int().min(0).max(120).optional(),
   undertimeCutoffOffsetMinutes: z.number().int().min(0).max(60).optional(),
   defaultWorkDays: z.string().min(1).max(20).optional(),
+  currencyCode: z.string().min(3).max(6).optional(),
+  currencySymbol: z.string().min(1).max(4).optional(),
+  showPhHolidays: z.boolean().optional(),
 });
 
 export async function GET() {
@@ -30,6 +33,7 @@ export async function GET() {
     return NextResponse.json({
       settings: rules,
       demoMode: isDemoMode(),
+      envForceDisablePhHolidays: process.env.SHOW_PH_HOLIDAYS === "false",
     });
   } catch (err) {
     return handleApiError(err);

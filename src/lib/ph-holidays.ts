@@ -18,6 +18,11 @@ export function isPhHolidaysEnabled(): boolean {
   return process.env.SHOW_PH_HOLIDAYS !== "false";
 }
 
+export function effectiveShowPhHolidays(dbShowPhHolidays: boolean = true): boolean {
+  if (process.env.SHOW_PH_HOLIDAYS === "false") return false;
+  return dbShowPhHolidays;
+}
+
 /**
  * Anonymous Gregorian algorithm for Easter Sunday (accurate for all Gregorian years).
  */

@@ -15,12 +15,13 @@ import {
   WORK_DATE_REGEX,
 } from "./time";
 import {
+  effectiveShowPhHolidays,
   getMonthCalendarBounds,
   getPhHolidaysInRange,
-  isPhHolidaysEnabled,
   MONTH_YYYYMM_REGEX,
   type PhHoliday,
 } from "./ph-holidays";
+import { getCompanyRules } from "./attendance-engine";
 
 export type UpsertScheduleInput = {
   userId: string;
@@ -132,7 +133,8 @@ export async function getWeeklyScheduleGrid(
     };
   }
 
-  const phHolidaysEnabled = isPhHolidaysEnabled();
+  const rules = await getCompanyRules(db);
+  const phHolidaysEnabled = effectiveShowPhHolidays(rules.showPhHolidays);
   const holidaysByDate: Record<string, PhHoliday> = phHolidaysEnabled
     ? getPhHolidaysInRange(monday, sunday)
     : {};
@@ -259,7 +261,8 @@ export async function getMonthlyScheduleCalendar(
     };
   }
 
-  const phHolidaysEnabled = isPhHolidaysEnabled();
+  const rules = await getCompanyRules(db);
+  const phHolidaysEnabled = effectiveShowPhHolidays(rules.showPhHolidays);
   const holidaysByDate: Record<string, PhHoliday> = phHolidaysEnabled
     ? getPhHolidaysInRange(gridStartDate, gridEndDate)
     : {};
