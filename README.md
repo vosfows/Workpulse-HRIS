@@ -9,12 +9,13 @@ Designed to feel complete out of the box without enterprise clutter: every logge
 ## Key Features
 
 - **3-Tier Role-Based Access Control (RBAC)** — `SUPER_ADMIN`, `ADMIN`, and `EMPLOYEE` strictly enforced on the server with DB-backed HTTP-only sessions (`crypto.scrypt` password hashing).
-- **Clock-In-First Landing Experience** — Every role lands on the live Clock In / Clock Out hero card immediately upon login.
-- **Schedule Plotting, Monthly Calendar & PH Holidays** — Full monthly **My Schedule** calendar with official Philippine Regular (`Double Pay (2x)`) and Special Non-Working (`+30% Pay`) holidays (employees can still work holiday shifts!), plus an Admin/Super Admin weekly schedule grid, shift templates, and Bulk Plot (`SHOW_PH_HOLIDAYS=true` toggleable in `.env`).
+- **Clock-In-First Dashboard + Events & Announcements** — Every role lands on the live Clock In / Clock Out hero card immediately upon login, paired with a pinned company Events & Announcements feed (Admin/Super Admin posting & pinning).
+- **Schedule Plotting, Monthly Calendar & PH Holidays** — Full monthly **My Schedule** calendar with official Philippine Regular (`Double Pay (2x)`) and Special Non-Working (`+30% Pay`) holidays (employees can still work holiday shifts!), plus an Admin/Super Admin weekly schedule grid, shift templates, and Bulk Plot (toggleable in Settings or via `SHOW_PH_HOLIDAYS`).
 - **Server-Enforced Late & Undertime Rules:**
   - Clocking in past shift start (+ configurable grace period, default `0` mins) is permitted and automatically flagged as **Late / Tardiness** with exact minutes (e.g., `9:01 AM` on a `9:00 AM–6:00 PM` shift = `Late · 1m`).
   - Attempting to clock out before shift end triggers a server-enforced **Undertime Warning Modal** (*"Clocking out now will mean undertime"*) showing exact minutes short, an optional reason, and Cancel / Confirm actions.
-- **Full Leave Management** — Configurable leave types, annual balances (deducted atomically on approval, restored on revocation), live working-day calculation, Admin/Super Admin approval queue with required rejection reason, and no self-approval guardrails.
+- **Unified My Attendance Requests (6 Workflows)** — Change Attendance (auto-recalculates attendance log on approval), Change Shift (updates plotted shift), Leave Request (balances + working-day calculator), Overtime Request (1.25x payroll credit), Restday Work Request (+30% shift activation), and Dispute Request—all reviewed in one Admin/Super Admin Approval Queue.
+- **Attendance-Linked Payslips & Printable PDF** — Auto-calculates editable semi-monthly payslips pulling completed attendance, tardiness/undertime deductions, approved OT, PH holiday premiums (`2x` / `+30%` / `+50%`), restday work, unpaid leave deductions, and optional PH statutory estimates (`PHP` currency; auto-zeroed for `USD`/other currencies), with Draft → Published workflow and clean Print / Save PDF view.
 - **Schedule-Joined DTR & CSV Export** — Combines shifts, attendance logs, and approved leaves (`Clocked In`, `Completed`, `Late`, `Undertime`, `Missed Clock-Out`, `On Leave`, `Not Clocked In`, `Absent`) with CSV formula-injection protection and audited manual corrections.
 - **Built-in Demo Mode** — Pre-seeded demo logins + an optional **Demo Clock Simulator** (`DEMO_MODE=true`) so buyers can test On-Time, 9:01 AM Late, and Early Clock-Out Undertime modal at any hour of the day.
 
@@ -46,9 +47,9 @@ All seeded accounts share the password **`Password123!`** (and one-click demo bu
 
 | Role | Name | Email | Capabilities |
 |---|---|---|---|
-| **Super Admin** | Elena Vance | `superadmin@company.com` | Full system control: Company branding/rules, Departments, Leave Types, Admin & Employee management, Schedules, DTR, Leave Approvals, Audit Log |
-| **HR Admin** | Marcus Rivera | `admin@company.com` | Employee directory, Employee schedule plotting, Attendance DTR & corrections, Employee leave approvals (cannot self-approve or edit Admins) |
-| **Employee** | Maya Santos | `employee@company.com` | Clock In / Clock Out, My Schedule, Personal Attendance & CSV export, Leave Balances & Leave Filing |
+| **Super Admin** | Elena Vance | `superadmin@company.com` | Full system control: Company branding/currency/PH holiday settings, Events & Announcements, Departments, Leave Types, Admin & Employee management (including monthly salaries), Schedules, DTR, All 6 Attendance Request Approvals, Payslip Generator (all roles), Audit Log |
+| **HR Admin** | Marcus Rivera | `admin@company.com` | Events & Announcements, Employee directory & salaries, Employee schedule plotting, Attendance DTR & corrections, Employee Approval Queue (all 6 request types), Employee Payslip Generator (cannot self-approve or edit Admins) |
+| **Employee** | Maya Santos | `employee@company.com` | Clock In / Clock Out, Events & Announcements, My Schedule calendar (with PH Holidays), Personal Attendance & CSV export, My Attendance Requests (6 workflows), Published Payslips & Print/Save PDF |
 
 ### Testing Late & Undertime Anytime
 While `DEMO_MODE="true"`, use the **Simulate Time** pill in the top header bar:
