@@ -156,6 +156,9 @@ export async function upsertSchedule(
     if (!HHMM_REGEX.test(input.startTime) || !HHMM_REGEX.test(input.endTime)) {
       throw new AppError(400, "INVALID_TIME", "Shift times must use HH:mm format");
     }
+    if (input.startTime === input.endTime) {
+      throw new AppError(400, "INVALID_SHIFT", "Start and end times cannot be identical");
+    }
   }
 
   const target = await db.user.findUnique({ where: { id: input.userId } });
@@ -235,6 +238,9 @@ export async function bulkPlotSchedules(
   if (!input.isRestDay) {
     if (!HHMM_REGEX.test(input.startTime) || !HHMM_REGEX.test(input.endTime)) {
       throw new AppError(400, "INVALID_TIME", "Shift times must use HH:mm format");
+    }
+    if (input.startTime === input.endTime) {
+      throw new AppError(400, "INVALID_SHIFT", "Start and end times cannot be identical");
     }
   }
 

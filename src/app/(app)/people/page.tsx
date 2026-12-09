@@ -10,6 +10,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { UserFormModal, type UserRowDto } from "@/components/people/UserFormModal";
 import { EmployeeDetailDrawer } from "@/components/people/EmployeeDetailDrawer";
+import { authFetch } from "@/lib/client-utils";
 import type { Role } from "@/lib/constants";
 
 export default function PeoplePage() {
@@ -30,7 +31,7 @@ export default function PeoplePage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const meRes = await fetch("/api/auth/me", { cache: "no-store" });
+      const meRes = await authFetch("/api/auth/me", { cache: "no-store" });
       if (meRes.ok) {
         const mj = await meRes.json();
         if (mj.user.role === "EMPLOYEE") {
@@ -47,8 +48,8 @@ export default function PeoplePage() {
       if (statusFilter !== "ALL") params.set("status", statusFilter);
 
       const [usersRes, deptRes] = await Promise.all([
-        fetch(`/api/users?${params.toString()}`, { cache: "no-store" }),
-        fetch("/api/departments", { cache: "no-store" }),
+        authFetch(`/api/users?${params.toString()}`, { cache: "no-store" }),
+        authFetch("/api/departments", { cache: "no-store" }),
       ]);
       if (usersRes.ok) {
         const uj = await usersRes.json();

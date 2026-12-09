@@ -7,6 +7,7 @@ import { Card, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/ToastProvider";
+import { authFetch } from "@/lib/client-utils";
 
 const COMMON_TIMEZONES = [
   "Asia/Manila",
@@ -91,7 +92,7 @@ export default function SettingsPage() {
   >([]);
 
   const loadAll = useCallback(async () => {
-    const meRes = await fetch("/api/auth/me", { cache: "no-store" });
+    const meRes = await authFetch("/api/auth/me", { cache: "no-store" });
     if (!meRes.ok) return;
     const mj = await meRes.json();
     if (mj.user.role !== "SUPER_ADMIN") {
@@ -101,10 +102,10 @@ export default function SettingsPage() {
     setAuthorized(true);
 
     const [setRes, deptRes, ltRes, auditRes] = await Promise.all([
-      fetch("/api/settings", { cache: "no-store" }),
-      fetch("/api/departments?includeInactive=true", { cache: "no-store" }),
-      fetch("/api/leave-types?includeInactive=true", { cache: "no-store" }),
-      fetch("/api/audit-logs?pageSize=40", { cache: "no-store" }),
+      authFetch("/api/settings", { cache: "no-store" }),
+      authFetch("/api/departments?includeInactive=true", { cache: "no-store" }),
+      authFetch("/api/leave-types?includeInactive=true", { cache: "no-store" }),
+      authFetch("/api/audit-logs?pageSize=40", { cache: "no-store" }),
     ]);
 
     if (setRes.ok) {

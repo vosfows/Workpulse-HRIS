@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/ToastProvider";
 import { UndertimeModal } from "./UndertimeModal";
+import { authFetch } from "@/lib/client-utils";
 import type { TodayAttendanceState } from "@/lib/attendance-engine";
 
 interface ClockHeroCardProps {
@@ -108,7 +109,7 @@ export function ClockHeroCard({
   async function handleClockIn() {
     setBusy(true);
     try {
-      const res = await fetch("/api/attendance/clock-in", { method: "POST" });
+      const res = await authFetch("/api/attendance/clock-in", { method: "POST" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Unable to clock in");
       const rec = data.record;
@@ -129,7 +130,7 @@ export function ClockHeroCard({
   async function handleClockOutAttempt() {
     setBusy(true);
     try {
-      const res = await fetch("/api/attendance/clock-out", {
+      const res = await authFetch("/api/attendance/clock-out", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),
@@ -156,7 +157,7 @@ export function ClockHeroCard({
   async function handleConfirmUndertime(reason: string) {
     setBusy(true);
     try {
-      const res = await fetch("/api/attendance/clock-out", {
+      const res = await authFetch("/api/attendance/clock-out", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -316,6 +317,16 @@ export function ClockHeroCard({
                     Note: {todayState.record.undertimeReason}
                   </p>
                 )}
+              </div>
+            )}
+
+            {todayState.mode === "MISSED_CLOCK_OUT" && (
+              <div className="rounded-2xl border border-amber-200 bg-amber-50/80 px-5 py-4 text-left sm:text-right max-w-sm">
+                <div className="flex items-center sm:justify-end gap-2 text-amber-900 font-semibold text-sm">
+                  <AlertCircle className="h-4 w-4 text-amber-600" />
+                  Missed Clock-Out
+                </div>
+                <p className="mt-1 text-xs text-amber-800">{todayState.message}</p>
               </div>
             )}
 

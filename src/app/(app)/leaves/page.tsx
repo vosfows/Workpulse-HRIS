@@ -15,6 +15,7 @@ import {
   LeaveReviewModal,
   type LeaveRequestItem,
 } from "@/components/leaves/LeaveReviewModal";
+import { authFetch } from "@/lib/client-utils";
 import type { LeaveBalanceView } from "@/lib/leave-service";
 
 export default function LeavesPage() {
@@ -41,7 +42,7 @@ export default function LeavesPage() {
   const load = useCallback(async (activeScope?: "queue" | "all" | "mine") => {
     setLoading(true);
     try {
-      const meRes = await fetch("/api/auth/me", { cache: "no-store" });
+      const meRes = await authFetch("/api/auth/me", { cache: "no-store" });
       let currentRole = role;
       if (meRes.ok) {
         const mj = await meRes.json();
@@ -58,7 +59,7 @@ export default function LeavesPage() {
         setInitializedScope(true);
       }
 
-      const res = await fetch(`/api/leaves?scope=${effectiveScope}`, {
+      const res = await authFetch(`/api/leaves?scope=${effectiveScope}`, {
         cache: "no-store",
       });
       if (res.ok) {
@@ -84,7 +85,7 @@ export default function LeavesPage() {
     const label = req.status === "PENDING" ? "cancel this request" : "revoke this approved leave and restore balance";
     if (!window.confirm(`Are you sure you want to ${label}?`)) return;
     try {
-      const res = await fetch(`/api/leaves/${req.id}/cancel`, {
+      const res = await authFetch(`/api/leaves/${req.id}/cancel`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),

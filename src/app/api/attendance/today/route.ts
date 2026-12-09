@@ -8,6 +8,7 @@ import {
   getMergedDtrRows,
   getTodayAttendanceState,
 } from "@/lib/attendance-engine";
+import { ensureLeaveBalancesForYear } from "@/lib/leave-service";
 import { addDaysToWorkDate, getWorkDateInTz } from "@/lib/time";
 import { handleApiError } from "@/lib/http";
 
@@ -19,6 +20,7 @@ export async function GET() {
     const todayWorkDate = getWorkDateInTz(effectiveNow, rules.timezone);
     const monthStart = `${todayWorkDate.slice(0, 7)}-01`;
     const year = Number(todayWorkDate.slice(0, 4));
+    await ensureLeaveBalancesForYear(actor.id, year);
 
     const [todayState, monthRecords, upcomingSchedules, recentRecords, balances] =
       await Promise.all([

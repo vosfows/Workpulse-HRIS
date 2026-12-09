@@ -1,4 +1,4 @@
-import type { LeaveBalance, LeaveRequest, Prisma, PrismaClient } from "@prisma/client";
+import { Prisma, type LeaveBalance, type LeaveRequest, type PrismaClient } from "@prisma/client";
 import { prisma as defaultPrisma } from "./db";
 import type { Role } from "./constants";
 import type { SessionUser } from "./auth";
@@ -44,15 +44,27 @@ export async function ensureLeaveBalancesForYear(
 
   for (const lt of activeTypes) {
     if (!existingIds.has(lt.id)) {
-      await db.leaveBalance.create({
-        data: {
-          userId,
-          leaveTypeId: lt.id,
-          year,
-          allocatedDays: lt.annualAllowance,
-          usedDays: 0,
-        },
-      });
+      try {
+        await db.leaveBalance.upsert({
+          where: {
+            userId_leaveTypeId_year: { userId, leaveTypeId: lt.id, year },
+          },
+          update: {},
+          create: {
+            userId,
+            leaveTypeId: lt.id,
+            year,
+            allocatedDays: lt.annualAllowance,
+            usedDays: 0,
+          },
+        });
+      } catch (err) {
+        if (
+          !(err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002")
+        ) {
+          throw err;
+        }
+      }
     }
   }
 }
@@ -194,63 +206,88 @@ export async function fileLeaveRequest(
     );
   }
 
-  // Check overlapping PENDING or APPROVED leave
-  const overlap = await db.leaveRequest.findFirst({
-    where: {
-      userId: actor.id,
-      status: { in: ["PENDING", "APPROVED"] },
-      startDate: { lte: input.endDate },
-      endDate: { gte: input.startDate },
-    },
-  });
-  if (overlap) {
-    throw new AppError(
-      409,
-      "LEAVE_OVERLAP",
-      `Selected dates overlap an existing ${overlap.status.toLowerCase()} leave (${overlap.startDate} to ${overlap.endDate})`
-    );
-  }
+  return db.$transaction(async (tx) => {
+    // Acquire per-user serialization lock (SQLite write lock / Postgres row lock)
+    await tx.user.update({
+      where: { id: actor.id },
+      data: { updatedAt: new Date() },
+    });
 
-  // Check existing attendance records on requested dates
-  const attendanceConflict = await db.attendanceRecord.findFirst({
-    where: {
-      userId: actor.id,
-      workDate: { in: countedDates },
-    },
-  });
-  if (attendanceConflict) {
-    throw new AppError(
-      409,
-      "ATTENDANCE_CONFLICT",
-      `You already have an attendance record on ${attendanceConflict.workDate}`
-    );
-  }
-
-  // Ensure and check leave balance (accounting for pending requests)
-  await ensureLeaveBalancesForYear(actor.id, year, db);
-  if (isCappedLeaveType(leaveType)) {
-    const balances = await getLeaveBalancesWithPending(actor.id, year, db);
-    const bal = balances.find((b) => b.leaveTypeId === leaveType.id);
-    const available = bal?.availableDays ?? 0;
-    if (daysCount > available) {
+    // Check overlapping PENDING or APPROVED leave
+    const overlap = await tx.leaveRequest.findFirst({
+      where: {
+        userId: actor.id,
+        status: { in: ["PENDING", "APPROVED"] },
+        startDate: { lte: input.endDate },
+        endDate: { gte: input.startDate },
+      },
+    });
+    if (overlap) {
       throw new AppError(
-        400,
-        "INSUFFICIENT_BALANCE",
-        `Insufficient ${leaveType.name} balance (${available} day${available === 1 ? "" : "s"} available, ${daysCount} requested)`
+        409,
+        "LEAVE_OVERLAP",
+        `Selected dates overlap an existing ${overlap.status.toLowerCase()} leave (${overlap.startDate} to ${overlap.endDate})`
       );
     }
-  }
 
-  return db.leaveRequest.create({
-    data: {
-      userId: actor.id,
-      leaveTypeId: leaveType.id,
-      startDate: input.startDate,
-      endDate: input.endDate,
-      daysCount,
-      reason,
-      status: "PENDING",
-    },
+    // Check existing attendance records on requested dates
+    const attendanceConflict = await tx.attendanceRecord.findFirst({
+      where: {
+        userId: actor.id,
+        workDate: { in: countedDates },
+      },
+    });
+    if (attendanceConflict) {
+      throw new AppError(
+        409,
+        "ATTENDANCE_CONFLICT",
+        `You already have an attendance record on ${attendanceConflict.workDate}`
+      );
+    }
+
+    // Ensure and check leave balance atomically (accounting for pending requests)
+    await ensureLeaveBalancesForYear(actor.id, year, tx);
+    if (isCappedLeaveType(leaveType)) {
+      const balance = await tx.leaveBalance.findUniqueOrThrow({
+        where: {
+          userId_leaveTypeId_year: {
+            userId: actor.id,
+            leaveTypeId: leaveType.id,
+            year,
+          },
+        },
+      });
+      const pendingRows = await tx.leaveRequest.findMany({
+        where: {
+          userId: actor.id,
+          leaveTypeId: leaveType.id,
+          status: "PENDING",
+          startDate: { gte: `${year}-01-01`, lte: `${year}-12-31` },
+        },
+        select: { daysCount: true },
+      });
+      const pendingDays = pendingRows.reduce((acc, r) => acc + r.daysCount, 0);
+      const available = Math.max(0, balance.allocatedDays - balance.usedDays - pendingDays);
+      if (daysCount > available) {
+        throw new AppError(
+          400,
+          "INSUFFICIENT_BALANCE",
+          `Insufficient ${leaveType.name} balance (${available} day${available === 1 ? "" : "s"} available, ${daysCount} requested)`
+        );
+      }
+    }
+
+    return tx.leaveRequest.create({
+      data: {
+        userId: actor.id,
+        leaveTypeId: leaveType.id,
+        startDate: input.startDate,
+        endDate: input.endDate,
+        daysCount,
+        reason,
+        status: "PENDING",
+      },
+    });
   });
 }
 
@@ -306,6 +343,12 @@ export async function reviewLeaveRequest(
     actor.id === req.user.id && actor.role === "SUPER_ADMIN" && activeSuperAdminCount <= 1;
 
   return db.$transaction(async (tx) => {
+    // Acquire per-user serialization lock so concurrent approvals of different requests cannot exceed allocatedDays
+    await tx.user.update({
+      where: { id: req.userId },
+      data: { updatedAt: new Date() },
+    });
+
     if (input.decision === "APPROVED") {
       // Re-verify no attendance conflict was created since filing
       const attendanceConflict = await tx.attendanceRecord.findFirst({

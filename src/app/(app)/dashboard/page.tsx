@@ -8,6 +8,7 @@ import { TeamPulseSection } from "@/components/dashboard/TeamPulseSection";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { authFetch } from "@/lib/client-utils";
 import type { DtrRow, TodayAttendanceState } from "@/lib/attendance-engine";
 
 type TodayPayload = {
@@ -76,8 +77,8 @@ export default function DashboardPage() {
   const load = useCallback(async () => {
     try {
       const [meRes, todayRes] = await Promise.all([
-        fetch("/api/auth/me", { cache: "no-store" }),
-        fetch("/api/attendance/today", { cache: "no-store" }),
+        authFetch("/api/auth/me", { cache: "no-store" }),
+        authFetch("/api/attendance/today", { cache: "no-store" }),
       ]);
       if (meRes.ok) {
         const meJson = await meRes.json();

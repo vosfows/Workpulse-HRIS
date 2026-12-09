@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { CalendarDays } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/ToastProvider";
+import { authFetch, shouldResetModalFields } from "@/lib/client-utils";
 
 interface FileLeaveModalProps {
   open: boolean;
@@ -32,21 +33,25 @@ export function FileLeaveModal({
     error?: string;
   } | null>(null);
   const [busy, setBusy] = useState(false);
+  const prevOpenRef = useRef(false);
 
   useEffect(() => {
-    if (!open) return;
-    if (!leaveTypeId && leaveTypes.length > 0) {
-      setLeaveTypeId(leaveTypes[0].id);
+    const justOpened = shouldResetModalFields(prevOpenRef.current, open);
+    prevOpenRef.current = open;
+    if (justOpened) {
+      setStartDate(todayWorkDate);
+      setEndDate(todayWorkDate);
+      setReason("");
+      if (leaveTypes.length > 0) {
+        setLeaveTypeId((prev) => prev || leaveTypes[0].id);
+      }
     }
-    setStartDate(todayWorkDate);
-    setEndDate(todayWorkDate);
-    setReason("");
-  }, [open, todayWorkDate, leaveTypes, leaveTypeId]);
+  }, [open, todayWorkDate, leaveTypes]);
 
   useEffect(() => {
     if (!open || !startDate || !endDate || !leaveTypeId) return;
     const ctrl = new AbortController();
-    fetch(
+    authFetch(
       `/api/leaves/preview?startDate=${startDate}&endDate=${endDate}&leaveTypeId=${leaveTypeId}`,
       { signal: ctrl.signal }
     )
@@ -69,7 +74,7 @@ export function FileLeaveModal({
     e.preventDefault();
     setBusy(true);
     try {
-      const res = await fetch("/api/leaves", {
+      const res = await authFetch("/api/leaves", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ leaveTypeId, startDate, endDate, reason }),

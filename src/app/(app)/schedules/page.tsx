@@ -19,6 +19,7 @@ import {
 } from "@/components/schedules/PlotShiftModal";
 import { BulkPlotModal } from "@/components/schedules/BulkPlotModal";
 import { ShiftTemplatesDrawer } from "@/components/schedules/ShiftTemplatesDrawer";
+import { authFetch } from "@/lib/client-utils";
 
 type GridPayload = {
   weekStart: string;
@@ -88,10 +89,10 @@ export default function SchedulesPage() {
       if (search) params.set("search", search);
 
       const [meRes, gridRes, tplRes, deptRes] = await Promise.all([
-        fetch("/api/auth/me", { cache: "no-store" }),
-        fetch(`/api/schedules?${params.toString()}`, { cache: "no-store" }),
-        fetch("/api/shift-templates", { cache: "no-store" }),
-        fetch("/api/departments", { cache: "no-store" }),
+        authFetch("/api/auth/me", { cache: "no-store" }),
+        authFetch(`/api/schedules?${params.toString()}`, { cache: "no-store" }),
+        authFetch("/api/shift-templates", { cache: "no-store" }),
+        authFetch("/api/departments", { cache: "no-store" }),
       ]);
       if (meRes.ok) {
         const mj = await meRes.json();

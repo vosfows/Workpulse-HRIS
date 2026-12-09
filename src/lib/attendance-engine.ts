@@ -77,6 +77,7 @@ export function calculateWorkedMinutes(clockInAt: Date, clockOutAt: Date): numbe
 export type TodayMode =
   | "CLOCKED_IN"
   | "COMPLETED"
+  | "MISSED_CLOCK_OUT"
   | "CAN_CLOCK_IN"
   | "ON_LEAVE"
   | "NO_SCHEDULE"
@@ -266,7 +267,7 @@ export async function getTodayAttendanceState(
   });
   if (existingRec) {
     return {
-      mode: "COMPLETED",
+      mode: existingRec.status === "MISSED_CLOCK_OUT" ? "MISSED_CLOCK_OUT" : "COMPLETED",
       workDate,
       schedule: schedule && shiftWindow
         ? {
@@ -429,7 +430,11 @@ export async function performClockIn(
   const rules = await getCompanyRules(db);
   const state = await getTodayAttendanceState(userId, effectiveNow, db);
 
-  if (state.mode === "CLOCKED_IN" || state.mode === "COMPLETED") {
+  if (
+    state.mode === "CLOCKED_IN" ||
+    state.mode === "COMPLETED" ||
+    state.mode === "MISSED_CLOCK_OUT"
+  ) {
     throw new AppError(409, "ALREADY_CLOCKED_IN", "You have already clocked in for this shift");
   }
   if (state.mode === "ON_LEAVE") {

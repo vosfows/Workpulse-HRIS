@@ -1,13 +1,15 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Download, Pencil, PlusCircle, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Pencil, PlusCircle, Search } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { useToast } from "@/components/ui/ToastProvider";
 import { ManualCorrectionModal } from "@/components/attendance/ManualCorrectionModal";
+import { authFetch, buildPaginationMeta } from "@/lib/client-utils";
 import type { DtrRow } from "@/lib/attendance-engine";
 
 function formatTime(iso: string | null, tz: string): string {
@@ -25,10 +27,14 @@ function formatWorked(mins: number): string {
   return `${Math.floor(mins / 60)}h ${mins % 60}m`;
 }
 
+const PAGE_SIZE = 50;
+
 export default function AttendancePage() {
+  const { toast } = useToast();
   const [me, setMe] = useState<{ id: string; role: string } | null>(null);
   const [rows, setRows] = useState<DtrRow[]>([]);
   const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
   const [timezone, setTimezone] = useState("Asia/Manila");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -48,11 +54,13 @@ export default function AttendancePage() {
       if (statusFilter !== "ALL") params.set("status", statusFilter);
       if (departmentId) params.set("departmentId", departmentId);
       if (search) params.set("search", search);
+      params.set("page", String(page));
+      params.set("pageSize", String(PAGE_SIZE));
 
       const [meRes, attRes, deptRes] = await Promise.all([
-        fetch("/api/auth/me", { cache: "no-store" }),
-        fetch(`/api/attendance?${params.toString()}`, { cache: "no-store" }),
-        fetch("/api/departments", { cache: "no-store" }),
+        authFetch("/api/auth/me", { cache: "no-store" }),
+        authFetch(`/api/attendance?${params.toString()}`, { cache: "no-store" }),
+        authFetch("/api/departments", { cache: "no-store" }),
       ]);
       if (meRes.ok) {
         const mj = await meRes.json();
@@ -65,6 +73,9 @@ export default function AttendancePage() {
         setTimezone(aj.timezone);
         if (!startDate) setStartDate(aj.startDate);
         if (!endDate) setEndDate(aj.endDate);
+      } else if (attRes.status !== 401) {
+        const errJson = await attRes.json().catch(() => ({}));
+        toast(errJson.error || "Unable to load attendance records", "error");
       }
       if (deptRes.ok) {
         const dj = await deptRes.json();
@@ -73,7 +84,7 @@ export default function AttendancePage() {
     } finally {
       setLoading(false);
     }
-  }, [startDate, endDate, statusFilter, departmentId, search]);
+  }, [startDate, endDate, statusFilter, departmentId, search, page, toast]);
 
   useEffect(() => {
     load();
@@ -115,7 +126,10 @@ export default function AttendancePage() {
             <input
               type="date"
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
+              onChange={(e) => {
+                setPage(1);
+                setStartDate(e.target.value);
+              }}
               className="rounded-xl border border-slate-200 px-3 py-1.5 text-sm"
             />
           </div>
@@ -126,7 +140,10 @@ export default function AttendancePage() {
             <input
               type="date"
               value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
+              onChange={(e) => {
+                setPage(1);
+                setEndDate(e.target.value);
+              }}
               className="rounded-xl border border-slate-200 px-3 py-1.5 text-sm"
             />
           </div>
@@ -136,7 +153,10 @@ export default function AttendancePage() {
             </label>
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => {
+                setPage(1);
+                setStatusFilter(e.target.value);
+              }}
               className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm"
             >
               <option value="ALL">All Statuses</option>
@@ -159,7 +179,10 @@ export default function AttendancePage() {
                 </label>
                 <select
                   value={departmentId}
-                  onChange={(e) => setDepartmentId(e.target.value)}
+                  onChange={(e) => {
+                    setPage(1);
+                    setDepartmentId(e.target.value);
+                  }}
                   className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm"
                 >
                   <option value="">All Departments</option>
@@ -178,7 +201,10 @@ export default function AttendancePage() {
                 <input
                   type="text"
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => {
+                    setPage(1);
+                    setSearch(e.target.value);
+                  }}
                   placeholder="Name or code..."
                   className="w-full rounded-xl border border-slate-200 pl-8 pr-3 py-1.5 text-sm"
                 />
@@ -305,6 +331,39 @@ export default function AttendancePage() {
             </tbody>
           </table>
         </div>
+        {total > 0 && (() => {
+          const meta = buildPaginationMeta(page, PAGE_SIZE, total);
+          return (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-xs text-slate-500">
+              <span className="tabular-nums">
+                Showing {meta.startItem}–{meta.endItem} of {total} rows
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={!meta.hasPrev || loading}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  Prev
+                </Button>
+                <span className="px-1.5 font-medium text-slate-700 tabular-nums">
+                  Page {meta.page} / {meta.totalPages}
+                </span>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={!meta.hasNext || loading}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Next
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
+          );
+        })()}
       </Card>
 
       <ManualCorrectionModal
