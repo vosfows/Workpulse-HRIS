@@ -68,7 +68,7 @@ function RequestsWorkspaceInner() {
   const initialTabParam = searchParams.get("tab")?.toLowerCase();
   const [role, setRole] = useState<string | null>(null);
   const [topView, setTopView] = useState<"mine" | "queue" | "all">("mine");
-  const [initializedView, setInitializedView] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [subTab, setSubTab] = useState<RequestSubTab>(
     initialTabParam === "leave" ? "LEAVE" : "CHANGE_ATTENDANCE"
   );
@@ -97,39 +97,35 @@ function RequestsWorkspaceInner() {
     decision: "APPROVED" | "REJECTED";
   } | null>(null);
 
-  const load = useCallback(
-    async (explicitView?: "mine" | "queue" | "all") => {
-      setLoading(true);
-      try {
-        const meRes = await authFetch("/api/auth/me", { cache: "no-store" });
-        let currentRole = role ?? "EMPLOYEE";
-        if (meRes.ok) {
-          const mj = await meRes.json();
-          currentRole = mj.user.role;
-          setRole(currentRole);
-        }
+  useEffect(() => {
+    const ctrl = new AbortController();
+    authFetch("/api/auth/me", { cache: "no-store", signal: ctrl.signal })
+      .then(async (res) => {
+        if (!res.ok) return;
+        const mj = await res.json();
+        const r: string = mj.user.role;
+        const isMgr = r === "SUPER_ADMIN" || r === "ADMIN";
+        setTopView(isMgr && initialTabParam !== "leave" ? "queue" : "mine");
+        setRole(r);
+      })
+      .catch(() => {});
+    return () => ctrl.abort();
+  }, [initialTabParam]);
 
-        const isManager = currentRole === "SUPER_ADMIN" || currentRole === "ADMIN";
-        const effectiveView =
-          explicitView ??
-          (initializedView
-            ? topView
-            : isManager && initialTabParam !== "leave"
-              ? "queue"
-              : "mine");
-        if (!initializedView) {
-          setTopView(effectiveView);
-          setInitializedView(true);
-        }
-
-        const [leaveRes, attRes, tplRes] = await Promise.all([
-          authFetch(`/api/leaves?scope=${effectiveView}`, { cache: "no-store" }),
-          authFetch(`/api/attendance-requests?scope=${effectiveView}`, {
-            cache: "no-store",
-          }),
-          authFetch("/api/shift-templates", { cache: "no-store" }),
-        ]);
-
+  useEffect(() => {
+    if (!role) return;
+    const ctrl = new AbortController();
+    setLoading(true);
+    Promise.all([
+      authFetch(`/api/leaves?scope=${topView}`, { cache: "no-store", signal: ctrl.signal }),
+      authFetch(`/api/attendance-requests?scope=${topView}`, {
+        cache: "no-store",
+        signal: ctrl.signal,
+      }),
+      authFetch("/api/shift-templates", { cache: "no-store", signal: ctrl.signal }),
+    ])
+      .then(async ([leaveRes, attRes, tplRes]) => {
+        if (ctrl.signal.aborted) return;
         if (leaveRes.ok) {
           const lj = await leaveRes.json();
           setTodayWorkDate(lj.todayWorkDate);
@@ -146,16 +142,17 @@ function RequestsWorkspaceInner() {
           const tj = await tplRes.json();
           setTemplates(tj.templates);
         }
-      } finally {
-        setLoading(false);
-      }
-    },
-    [role, topView, initializedView, initialTabParam]
-  );
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!ctrl.signal.aborted) setLoading(false);
+      });
+    return () => ctrl.abort();
+  }, [role, topView, refreshKey]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  const reload = useCallback(async () => {
+    setRefreshKey((k) => k + 1);
+  }, []);
 
   const isManager = role === "SUPER_ADMIN" || role === "ADMIN";
 
@@ -176,7 +173,7 @@ function RequestsWorkspaceInner() {
       return;
     }
     toast(req.status === "PENDING" ? "Leave request cancelled" : "Approved leave revoked");
-    await load(topView);
+    await reload();
     router.refresh();
   }
 
@@ -191,7 +188,7 @@ function RequestsWorkspaceInner() {
       return;
     }
     toast("Request cancelled");
-    await load(topView);
+    await reload();
     router.refresh();
   }
 
@@ -251,10 +248,7 @@ function RequestsWorkspaceInner() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => {
-                setTopView("queue");
-                load("queue");
-              }}
+              onClick={() => setTopView("queue")}
               className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
                 topView === "queue"
                   ? "bg-slate-900 text-white"
@@ -270,10 +264,7 @@ function RequestsWorkspaceInner() {
             </button>
             <button
               type="button"
-              onClick={() => {
-                setTopView("all");
-                load("all");
-              }}
+              onClick={() => setTopView("all")}
               className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
                 topView === "all"
                   ? "bg-slate-900 text-white"
@@ -284,10 +275,7 @@ function RequestsWorkspaceInner() {
             </button>
             <button
               type="button"
-              onClick={() => {
-                setTopView("mine");
-                load("mine");
-              }}
+              onClick={() => setTopView("mine")}
               className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
                 topView === "mine"
                   ? "bg-slate-900 text-white"
@@ -685,7 +673,7 @@ function RequestsWorkspaceInner() {
         todayWorkDate={todayWorkDate}
         leaveTypes={leaveTypes}
         onFiled={async () => {
-          await load(topView);
+          await reload();
           router.refresh();
         }}
       />
@@ -698,7 +686,7 @@ function RequestsWorkspaceInner() {
           todayWorkDate={todayWorkDate}
           templates={templates}
           onFiled={async () => {
-            await load(topView);
+            await reload();
             router.refresh();
           }}
         />
@@ -710,7 +698,7 @@ function RequestsWorkspaceInner() {
         request={leaveReview?.request ?? null}
         decision={leaveReview?.decision ?? "APPROVED"}
         onDone={async () => {
-          await load(topView);
+          await reload();
           router.refresh();
         }}
       />
@@ -721,7 +709,7 @@ function RequestsWorkspaceInner() {
         request={attReview?.request ?? null}
         decision={attReview?.decision ?? "APPROVED"}
         onDone={async () => {
-          await load(topView);
+          await reload();
           router.refresh();
         }}
       />

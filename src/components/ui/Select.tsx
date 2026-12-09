@@ -41,6 +41,10 @@ export function Select({
   } | null>(null);
 
   const selectedOption = options.find((o) => o.value === value) ?? null;
+  const optionsRef = useRef(options);
+  const valueRef = useRef(value);
+  optionsRef.current = options;
+  valueRef.current = value;
 
   useLayoutEffect(() => {
     if (!open || !triggerRef.current) return;
@@ -49,10 +53,13 @@ export function Select({
       const rect = triggerRef.current.getBoundingClientRect();
       const spaceBelow = window.innerHeight - rect.bottom;
       const openUpward = spaceBelow < 240 && rect.top > 240;
+      const menuWidth = Math.min(Math.max(rect.width, 160), Math.max(160, window.innerWidth - 16));
+      const maxLeft = Math.max(8, window.innerWidth - menuWidth - 8);
+      const clampedLeft = Math.max(8, Math.min(rect.left, maxLeft));
       setCoords({
         top: openUpward ? rect.top - 6 : rect.bottom + 6,
-        left: rect.left,
-        width: Math.max(rect.width, 160),
+        left: clampedLeft,
+        width: menuWidth,
         openUpward,
       });
     };
@@ -67,8 +74,9 @@ export function Select({
 
   useEffect(() => {
     if (!open) return;
-    const selectedIdx = options.findIndex((o) => o.value === value && !o.disabled);
-    setActiveIndex(selectedIdx >= 0 ? selectedIdx : findNextEnabledIndex(options, -1, 1));
+    const opts = optionsRef.current;
+    const selectedIdx = opts.findIndex((o) => o.value === valueRef.current && !o.disabled);
+    setActiveIndex(selectedIdx >= 0 ? selectedIdx : findNextEnabledIndex(opts, -1, 1));
 
     const handleOutside = (e: MouseEvent) => {
       const target = e.target as Node;
@@ -82,17 +90,20 @@ export function Select({
     };
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
         setOpen(false);
         triggerRef.current?.focus();
       }
     };
     document.addEventListener("mousedown", handleOutside);
-    document.addEventListener("keydown", handleEsc);
+    window.addEventListener("keydown", handleEsc, true);
     return () => {
       document.removeEventListener("mousedown", handleOutside);
-      document.removeEventListener("keydown", handleEsc);
+      window.removeEventListener("keydown", handleEsc, true);
     };
-  }, [open, options, value]);
+  }, [open]);
 
   function selectAt(idx: number) {
     const opt = options[idx];

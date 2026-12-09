@@ -62,6 +62,7 @@ export function GeneratePayslipModal({
 
   const [preview, setPreview] = useState<PayslipPreviewDto | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
 
   // Editable lines
   const [basicPay, setBasicPay] = useState("0");
@@ -100,8 +101,10 @@ export function GeneratePayslipModal({
       setOtherDeductions(String(editing.otherDeductions));
       setNotes(editing.notes ?? "");
       setPreview(null);
+      setPreviewError(null);
       return;
     }
+    setPreviewError(null);
     const def = defaultPeriod();
     setPeriodStart(def.start);
     setPeriodEnd(def.end);
@@ -116,11 +119,17 @@ export function GeneratePayslipModal({
   }, [open, editing, eligible, userId]);
 
   useEffect(() => {
-    if (!open || isEditing || !userId || !periodStart || !periodEnd || periodEnd < periodStart) {
+    if (!open || isEditing || !userId || !periodStart || !periodEnd) {
+      return;
+    }
+    if (periodEnd < periodStart) {
+      setPreview(null);
+      setPreviewError("Cutoff End cannot precede Cutoff Start.");
       return;
     }
     const ctrl = new AbortController();
     setPreviewLoading(true);
+    setPreviewError(null);
     authFetch("/api/payslips/preview", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -131,10 +140,12 @@ export function GeneratePayslipModal({
         const data = await res.json();
         if (!res.ok) {
           setPreview(null);
+          setPreviewError(data.error || "Unable to preview payslip for this period.");
           return;
         }
         const p: PayslipPreviewDto = data.preview;
         setPreview(p);
+        setPreviewError(null);
         setBasicPay(String(p.basicPay));
         setOvertimePay(String(p.overtimePay));
         setHolidayPay(String(p.holidayPay));
@@ -149,8 +160,14 @@ export function GeneratePayslipModal({
         setOtherDeductions(String(p.otherDeductions));
         setNotes(p.suggestedNotes);
       })
-      .catch(() => {})
-      .finally(() => setPreviewLoading(false));
+      .catch((err) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setPreview(null);
+        setPreviewError("Failed to calculate payslip preview.");
+      })
+      .finally(() => {
+        if (!ctrl.signal.aborted) setPreviewLoading(false);
+      });
 
     return () => ctrl.abort();
   }, [open, isEditing, userId, periodStart, periodEnd]);
@@ -319,6 +336,13 @@ export function GeneratePayslipModal({
 
         {previewLoading && (
           <p className="text-xs text-slate-400">Calculating attendance & pay breakdown...</p>
+        )}
+
+        {previewError && (
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 flex items-start gap-2">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-rose-600" />
+            <span>{previewError}</span>
+          </div>
         )}
 
         {snapshot && (

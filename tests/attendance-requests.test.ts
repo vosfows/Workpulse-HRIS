@@ -82,14 +82,18 @@ describe("Task 3: Unified Attendance Requests (5 types, atomic side-effects, RBA
     );
     expect(req.status).toBe("PENDING");
 
-    // Review Focus #1: concurrent double-approval succeeds exactly once
+    // Review Focus #1: concurrent double-approval succeeds exactly once and rejects the second with 409
     const auditBefore = await db.auditLog.count({ where: { entityId: req.id } });
     const results = await Promise.allSettled([
       reviewAttendanceRequest(admin, req.id, { decision: "APPROVED", reviewNote: "Verified" }, db),
       reviewAttendanceRequest(admin, req.id, { decision: "APPROVED", reviewNote: "Verified" }, db),
     ]);
     expect(results.filter((r) => r.status === "fulfilled").length).toBe(1);
-    expect(results.filter((r) => r.status === "rejected").length).toBe(1);
+    const rejectedChangeAtt = results.filter(
+      (r): r is PromiseRejectedResult => r.status === "rejected"
+    );
+    expect(rejectedChangeAtt.length).toBe(1);
+    expect(rejectedChangeAtt[0].reason).toMatchObject({ status: 409 });
 
     const auditAfter = await db.auditLog.count({ where: { entityId: req.id } });
     expect(auditAfter - auditBefore).toBe(1);
@@ -102,6 +106,23 @@ describe("Task 3: Unified Attendance Requests (5 types, atomic side-effects, RBA
     expect(updatedRec.lateMinutes).toBe(5);
     expect(updatedRec.isUndertime).toBe(false);
     expect(updatedRec.undertimeMinutes).toBe(0);
+    // Stale undertimeReason must be cleared when recalculated attendance is no longer undertime
+    expect(updatedRec.undertimeReason).toBeNull();
+
+    // Non-overnight day shift (09:00-18:00): inverted times (17:30 in / 09:00 out) must be rejected with 400
+    await expect(
+      createAttendanceRequest(
+        maya,
+        {
+          type: "CHANGE_ATTENDANCE",
+          targetDate: "2026-12-09",
+          requestedStartTime: "17:30",
+          requestedEndTime: "09:00",
+          reason: "Accidental AM/PM inversion",
+        },
+        db
+      )
+    ).rejects.toMatchObject({ status: 400 });
   });
 
   it("handles CHANGE_SHIFT mutual exclusivity with Rest Day and stale attendance conflict on approval [Review Focus #2]", async () => {
@@ -120,7 +141,7 @@ describe("Task 3: Unified Attendance Requests (5 types, atomic side-effects, RBA
       )
     ).rejects.toMatchObject({ status: 400 });
 
-    // Valid CHANGE_SHIFT on workday 2026-12-11
+    // Valid CHANGE_SHIFT on workday 2026-12-11 + Review Focus #1 concurrent double-approval
     const shiftReq = await createAttendanceRequest(
       maya,
       {
@@ -132,7 +153,20 @@ describe("Task 3: Unified Attendance Requests (5 types, atomic side-effects, RBA
       },
       db
     );
-    await reviewAttendanceRequest(admin, shiftReq.id, { decision: "APPROVED" }, db);
+    const shiftAuditBefore = await db.auditLog.count({ where: { entityId: shiftReq.id } });
+    const shiftResults = await Promise.allSettled([
+      reviewAttendanceRequest(admin, shiftReq.id, { decision: "APPROVED" }, db),
+      reviewAttendanceRequest(admin, shiftReq.id, { decision: "APPROVED" }, db),
+    ]);
+    expect(shiftResults.filter((r) => r.status === "fulfilled").length).toBe(1);
+    const shiftRejected = shiftResults.filter(
+      (r): r is PromiseRejectedResult => r.status === "rejected"
+    );
+    expect(shiftRejected.length).toBe(1);
+    expect(shiftRejected[0].reason).toMatchObject({ status: 409 });
+    expect(
+      (await db.auditLog.count({ where: { entityId: shiftReq.id } })) - shiftAuditBefore
+    ).toBe(1);
     const dec11Sched = await db.schedule.findUniqueOrThrow({
       where: { userId_workDate: { userId: maya.id, workDate: "2026-12-11" } },
     });
@@ -173,7 +207,7 @@ describe("Task 3: Unified Attendance Requests (5 types, atomic side-effects, RBA
       )
     ).rejects.toMatchObject({ status: 400 });
 
-    // RESTDAY_WORK on Saturday 2026-12-12 -> approval flips isRestDay = false with requested hours
+    // RESTDAY_WORK on Saturday 2026-12-12 + Review Focus #1 concurrent double-approval
     const rdReq = await createAttendanceRequest(
       maya,
       {
@@ -185,13 +219,53 @@ describe("Task 3: Unified Attendance Requests (5 types, atomic side-effects, RBA
       },
       db
     );
-    await reviewAttendanceRequest(admin, rdReq.id, { decision: "APPROVED" }, db);
+    const rdAuditBefore = await db.auditLog.count({ where: { entityId: rdReq.id } });
+    const rdResults = await Promise.allSettled([
+      reviewAttendanceRequest(admin, rdReq.id, { decision: "APPROVED" }, db),
+      reviewAttendanceRequest(admin, rdReq.id, { decision: "APPROVED" }, db),
+    ]);
+    expect(rdResults.filter((r) => r.status === "fulfilled").length).toBe(1);
+    const rdRejected = rdResults.filter(
+      (r): r is PromiseRejectedResult => r.status === "rejected"
+    );
+    expect(rdRejected.length).toBe(1);
+    expect(rdRejected[0].reason).toMatchObject({ status: 409 });
+    expect(
+      (await db.auditLog.count({ where: { entityId: rdReq.id } })) - rdAuditBefore
+    ).toBe(1);
     const satSched = await db.schedule.findUniqueOrThrow({
       where: { userId_workDate: { userId: maya.id, workDate: "2026-12-12" } },
     });
     expect(satSched.isRestDay).toBe(false);
     expect(satSched.startTime).toBe("09:00");
     expect(satSched.endTime).toBe("18:00");
+
+    // Stale RESTDAY_WORK conflict: if HR plots a regular shift on Sunday 2026-12-13 after filing, approval rejects with 409
+    const staleRdReq = await createAttendanceRequest(
+      maya,
+      {
+        type: "RESTDAY_WORK",
+        targetDate: "2026-12-13",
+        requestedStartTime: "09:00",
+        requestedEndTime: "18:00",
+        reason: "Sunday support",
+      },
+      db
+    );
+    await db.schedule.upsert({
+      where: { userId_workDate: { userId: maya.id, workDate: "2026-12-13" } },
+      update: { isRestDay: false, startTime: "08:00", endTime: "17:00" },
+      create: {
+        userId: maya.id,
+        workDate: "2026-12-13",
+        isRestDay: false,
+        startTime: "08:00",
+        endTime: "17:00",
+      },
+    });
+    await expect(
+      reviewAttendanceRequest(admin, staleRdReq.id, { decision: "APPROVED" }, db)
+    ).rejects.toMatchObject({ status: 409 });
 
     // OVERTIME: overnight 22:30 -> 01:00 = 2.5 hours
     const otReq = await createAttendanceRequest(

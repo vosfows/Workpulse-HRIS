@@ -26,7 +26,7 @@ export default function PayslipsPage() {
   const { toast } = useToast();
   const [role, setRole] = useState<string | null>(null);
   const [scope, setScope] = useState<"mine" | "team">("mine");
-  const [initialized, setInitialized] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [payslips, setPayslips] = useState<PayslipItemDto[]>([]);
   const [employees, setEmployees] = useState<
@@ -49,39 +49,49 @@ export default function PayslipsPage() {
   const [editingDraft, setEditingDraft] = useState<PayslipItemDto | null>(null);
   const [viewing, setViewing] = useState<PayslipItemDto | null>(null);
 
-  const load = useCallback(
-    async (explicitScope?: "mine" | "team") => {
-      setLoading(true);
-      try {
-        const meRes = await authFetch("/api/auth/me", { cache: "no-store" });
-        let currentRole = role ?? "EMPLOYEE";
-        if (meRes.ok) {
-          const mj = await meRes.json();
-          currentRole = mj.user.role;
-          setRole(currentRole);
-        }
+  useEffect(() => {
+    const ctrl = new AbortController();
+    authFetch("/api/auth/me", { cache: "no-store", signal: ctrl.signal })
+      .then(async (res) => {
+        if (!res.ok) return;
+        const mj = await res.json();
+        const r: string = mj.user.role;
+        const isMgr = r === "SUPER_ADMIN" || r === "ADMIN";
+        setScope(isMgr ? "team" : "mine");
+        setRole(r);
+      })
+      .catch(() => {});
+    return () => ctrl.abort();
+  }, []);
 
-        const isManager = currentRole === "SUPER_ADMIN" || currentRole === "ADMIN";
-        const effectiveScope =
-          explicitScope ?? (initialized ? scope : isManager ? "team" : "mine");
-        if (!initialized) {
-          setScope(effectiveScope);
-          setInitialized(true);
-        }
+  useEffect(() => {
+    if (!role) return;
+    const ctrl = new AbortController();
+    const isMgr = role === "SUPER_ADMIN" || role === "ADMIN";
+    const params = new URLSearchParams({ scope });
+    if (scope === "team" && statusFilter !== "ALL") {
+      params.set("status", statusFilter);
+    }
 
-        const params = new URLSearchParams({ scope: effectiveScope });
-        if (effectiveScope === "team" && statusFilter !== "ALL") {
-          params.set("status", statusFilter);
-        }
+    setLoading(true);
+    const requests: Promise<Response>[] = [
+      authFetch(`/api/payslips?${params.toString()}`, {
+        cache: "no-store",
+        signal: ctrl.signal,
+      }),
+    ];
+    if (isMgr) {
+      requests.push(
+        authFetch("/api/users?status=ACTIVE", {
+          cache: "no-store",
+          signal: ctrl.signal,
+        })
+      );
+    }
 
-        const requests: Promise<Response>[] = [
-          authFetch(`/api/payslips?${params.toString()}`, { cache: "no-store" }),
-        ];
-        if (isManager) {
-          requests.push(authFetch("/api/users?status=ACTIVE", { cache: "no-store" }));
-        }
-
-        const [payRes, usersRes] = await Promise.all(requests);
+    Promise.all(requests)
+      .then(async ([payRes, usersRes]) => {
+        if (ctrl.signal.aborted) return;
         if (payRes.ok) {
           const pj = await payRes.json();
           setPayslips(pj.payslips);
@@ -91,16 +101,18 @@ export default function PayslipsPage() {
           const uj = await usersRes.json();
           setEmployees(uj.users);
         }
-      } finally {
-        setLoading(false);
-      }
-    },
-    [role, scope, initialized, statusFilter]
-  );
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!ctrl.signal.aborted) setLoading(false);
+      });
 
-  useEffect(() => {
-    load();
-  }, [load]);
+    return () => ctrl.abort();
+  }, [role, scope, statusFilter, refreshKey]);
+
+  const reload = useCallback(async () => {
+    setRefreshKey((k) => k + 1);
+  }, []);
 
   const isManager = role === "SUPER_ADMIN" || role === "ADMIN";
 
@@ -123,7 +135,7 @@ export default function PayslipsPage() {
       return;
     }
     toast("Payslip published");
-    await load(scope);
+    await reload();
   }
 
   async function handleDeleteDraft(p: PayslipItemDto) {
@@ -135,7 +147,7 @@ export default function PayslipsPage() {
       return;
     }
     toast("Draft deleted");
-    await load(scope);
+    await reload();
   }
 
   return (
@@ -146,10 +158,7 @@ export default function PayslipsPage() {
             <>
               <button
                 type="button"
-                onClick={() => {
-                  setScope("team");
-                  load("team");
-                }}
+                onClick={() => setScope("team")}
                 className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
                   scope === "team"
                     ? "bg-slate-900 text-white"
@@ -160,10 +169,7 @@ export default function PayslipsPage() {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setScope("mine");
-                  load("mine");
-                }}
+                onClick={() => setScope("mine")}
                 className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
                   scope === "mine"
                     ? "bg-slate-900 text-white"
@@ -329,7 +335,7 @@ export default function PayslipsPage() {
           employees={employees}
           currencySymbol={company.currencySymbol}
           editing={editingDraft}
-          onSaved={() => load(scope)}
+          onSaved={reload}
         />
       )}
 

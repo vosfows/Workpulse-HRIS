@@ -129,6 +129,13 @@ export async function createAttendanceRequest(
           "No active work shift is plotted for that date"
         );
       }
+      if (!schedule.isOvernight && endTime! <= startTime!) {
+        throw new AppError(
+          400,
+          "INVALID_TIME_RANGE",
+          "Clock-out time must be later than clock-in time for a day shift"
+        );
+      }
       const dup = await tx.attendanceRequest.findFirst({
         where: {
           userId: actor.id,
@@ -351,17 +358,25 @@ export async function reviewAttendanceRequest(
           rules.timezone
         );
 
+        if (!win.isOvernight && req.requestedEndTime <= req.requestedStartTime) {
+          throw new AppError(
+            400,
+            "INVALID_TIME_RANGE",
+            "Clock-out time must be later than clock-in time for a day shift"
+          );
+        }
+
         const inDate =
           win.isOvernight && req.requestedStartTime < "12:00"
             ? addDaysToWorkDate(req.targetDate, 1)
             : req.targetDate;
         const clockInAt = zonedDateTimeToUtc(inDate, req.requestedStartTime, rules.timezone);
         const outDate =
-          req.requestedEndTime <= req.requestedStartTime
+          win.isOvernight &&
+          (req.requestedEndTime <= req.requestedStartTime ||
+            (inDate === req.targetDate && req.requestedEndTime < "12:00"))
             ? addDaysToWorkDate(inDate, 1)
-            : win.isOvernight && inDate === req.targetDate && req.requestedEndTime < "12:00"
-              ? addDaysToWorkDate(req.targetDate, 1)
-              : inDate;
+            : inDate;
         const clockOutAt = zonedDateTimeToUtc(outDate, req.requestedEndTime, rules.timezone);
 
         const late = calculateLate(clockInAt, win.scheduledStartAt, rules.lateGraceMinutes);
@@ -371,6 +386,10 @@ export async function reviewAttendanceRequest(
           rules.undertimeCutoffOffsetMinutes
         );
         const workedMinutes = calculateWorkedMinutes(clockInAt, clockOutAt);
+
+        const existingRec = await tx.attendanceRecord.findUnique({
+          where: { userId_workDate: { userId: req.userId, workDate: req.targetDate } },
+        });
 
         const transitioned = await tx.attendanceRequest.updateMany({
           where: { id: req.id, status: "PENDING" },
@@ -388,12 +407,16 @@ export async function reviewAttendanceRequest(
         await tx.attendanceRecord.upsert({
           where: { userId_workDate: { userId: req.userId, workDate: req.targetDate } },
           update: {
+            scheduleId: schedule.id,
+            scheduledStartAt: win.scheduledStartAt,
+            scheduledEndAt: win.scheduledEndAt,
             clockInAt,
             clockOutAt,
             isLate: late.isLate,
             lateMinutes: late.lateMinutes,
             isUndertime: ut.isUndertime,
             undertimeMinutes: ut.undertimeMinutes,
+            undertimeReason: ut.isUndertime ? existingRec?.undertimeReason ?? null : null,
             workedMinutes,
             status: "COMPLETED",
             adjustedById: actor.id,
@@ -481,14 +504,36 @@ export async function reviewAttendanceRequest(
           },
         });
       } else if (req.type === "RESTDAY_WORK") {
-        const leaveConflict = await tx.leaveRequest.findFirst({
-          where: {
-            userId: req.userId,
-            status: "APPROVED",
-            startDate: { lte: req.targetDate },
-            endDate: { gte: req.targetDate },
-          },
-        });
+        const [schedule, attendance, leaveConflict] = await Promise.all([
+          tx.schedule.findUnique({
+            where: { userId_workDate: { userId: req.userId, workDate: req.targetDate } },
+          }),
+          tx.attendanceRecord.findUnique({
+            where: { userId_workDate: { userId: req.userId, workDate: req.targetDate } },
+          }),
+          tx.leaveRequest.findFirst({
+            where: {
+              userId: req.userId,
+              status: "APPROVED",
+              startDate: { lte: req.targetDate },
+              endDate: { gte: req.targetDate },
+            },
+          }),
+        ]);
+        if (attendance) {
+          throw new AppError(
+            409,
+            "ATTENDANCE_EXISTS",
+            "Employee already has an attendance log on this date"
+          );
+        }
+        if (schedule && !schedule.isRestDay) {
+          throw new AppError(
+            409,
+            "ALREADY_SCHEDULED",
+            "A regular work shift is already plotted on this date"
+          );
+        }
         if (leaveConflict) {
           throw new AppError(
             409,

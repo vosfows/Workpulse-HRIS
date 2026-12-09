@@ -3,6 +3,8 @@ import type { PrismaClient } from "@prisma/client";
 import { createTestDb } from "./helpers/test-db";
 import { seedDatabase } from "../prisma/seed";
 import { effectiveShowPhHolidays } from "@/lib/ph-holidays";
+import { reviewAttendanceRequest } from "@/lib/attendance-request-service";
+import type { SessionUser } from "@/lib/auth";
 
 describe("Task 1: Expansion Prisma schema, seed idempotency, and PH holidays precedence", () => {
   let db: PrismaClient;
@@ -77,5 +79,32 @@ describe("Task 1: Expansion Prisma schema, seed idempotency, and PH holidays pre
     expect(await db.announcement.count()).toBe(countsBefore.announcements);
     expect(await db.attendanceRequest.count()).toBe(countsBefore.attRequests);
     expect(await db.payslip.count()).toBe(countsBefore.payslips);
+
+    // Every seeded PENDING AttendanceRequest (including CHANGE_SHIFT on Thursday refDate) must approve cleanly!
+    const sa = await db.user.findUniqueOrThrow({ where: { email: "superadmin@company.com" } });
+    const superAdmin: SessionUser = {
+      id: sa.id,
+      employeeCode: sa.employeeCode,
+      name: sa.name,
+      email: sa.email,
+      role: "SUPER_ADMIN",
+      jobTitle: sa.jobTitle,
+      departmentId: sa.departmentId,
+      departmentName: null,
+      isActive: true,
+    };
+    const pendingReqs = await db.attendanceRequest.findMany({
+      where: { status: "PENDING" },
+    });
+    expect(pendingReqs.length).toBeGreaterThanOrEqual(3);
+    for (const pr of pendingReqs) {
+      const approved = await reviewAttendanceRequest(
+        superAdmin,
+        pr.id,
+        { decision: "APPROVED", reviewNote: "Seed approval smoke check" },
+        db
+      );
+      expect(approved.status).toBe("APPROVED");
+    }
   });
 });

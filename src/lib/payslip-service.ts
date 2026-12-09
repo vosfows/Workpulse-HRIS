@@ -9,6 +9,7 @@ import { effectiveShowPhHolidays, getPhHolidaysInRange } from "./ph-holidays";
 import {
   diffCalendarDays,
   enumerateWorkDates,
+  getWeekdayInTz,
   WORK_DATE_REGEX,
 } from "./time";
 import { AppError } from "./http";
@@ -104,39 +105,54 @@ export async function previewPayslip(
     ? getPhHolidaysInRange(input.periodStart, input.periodEnd)
     : {};
 
-  const [records, approvedOt, approvedRestday, approvedLeaves] = await Promise.all([
-    db.attendanceRecord.findMany({
-      where: {
-        userId: target.id,
-        workDate: { gte: input.periodStart, lte: input.periodEnd },
-      },
-    }),
-    db.attendanceRequest.findMany({
-      where: {
-        userId: target.id,
-        type: "OVERTIME",
-        status: "APPROVED",
-        targetDate: { gte: input.periodStart, lte: input.periodEnd },
-      },
-    }),
-    db.attendanceRequest.findMany({
-      where: {
-        userId: target.id,
-        type: "RESTDAY_WORK",
-        status: "APPROVED",
-        targetDate: { gte: input.periodStart, lte: input.periodEnd },
-      },
-    }),
-    db.leaveRequest.findMany({
-      where: {
-        userId: target.id,
-        status: "APPROVED",
-        startDate: { lte: input.periodEnd },
-        endDate: { gte: input.periodStart },
-      },
-      include: { leaveType: true },
-    }),
-  ]);
+  const [records, approvedOt, approvedRestday, approvedLeaves, schedules] =
+    await Promise.all([
+      db.attendanceRecord.findMany({
+        where: {
+          userId: target.id,
+          workDate: { gte: input.periodStart, lte: input.periodEnd },
+        },
+      }),
+      db.attendanceRequest.findMany({
+        where: {
+          userId: target.id,
+          type: "OVERTIME",
+          status: "APPROVED",
+          targetDate: { gte: input.periodStart, lte: input.periodEnd },
+        },
+      }),
+      db.attendanceRequest.findMany({
+        where: {
+          userId: target.id,
+          type: "RESTDAY_WORK",
+          status: "APPROVED",
+          targetDate: { gte: input.periodStart, lte: input.periodEnd },
+        },
+      }),
+      db.leaveRequest.findMany({
+        where: {
+          userId: target.id,
+          status: "APPROVED",
+          startDate: { lte: input.periodEnd },
+          endDate: { gte: input.periodStart },
+        },
+        include: { leaveType: true },
+      }),
+      db.schedule.findMany({
+        where: {
+          userId: target.id,
+          workDate: { gte: input.periodStart, lte: input.periodEnd },
+        },
+      }),
+    ]);
+
+  const defaultWorkDaySet = new Set(
+    rules.defaultWorkDays
+      .split(",")
+      .map((s) => Number(s.trim()))
+      .filter((n) => n >= 1 && n <= 7)
+  );
+  const scheduleByDate = new Map(schedules.map((s) => [s.workDate, s]));
 
   const warnings: string[] = [];
   const monthlySalary = target.monthlySalary;
@@ -170,7 +186,13 @@ export async function previewPayslip(
     const end = lv.endDate > input.periodEnd ? input.periodEnd : lv.endDate;
     for (const d of enumerateWorkDates(start, end)) {
       approvedLeaveDates.add(d);
-      if (!lv.leaveType.isPaid) unpaidLeaveDateSet.add(d);
+      if (!lv.leaveType.isPaid) {
+        const sched = scheduleByDate.get(d);
+        const isWorkday = sched
+          ? !sched.isRestDay
+          : defaultWorkDaySet.has(getWeekdayInTz(d));
+        if (isWorkday) unpaidLeaveDateSet.add(d);
+      }
     }
   }
 
@@ -426,7 +448,10 @@ export async function createPayslip(
           otherDeductions,
           totalDeductions,
           netPay,
-          notes: input.notes?.trim() || preview.suggestedNotes || null,
+          notes:
+            input.notes !== undefined
+              ? input.notes?.trim() || null
+              : preview.suggestedNotes || null,
           generatedById: actor.id,
           publishedAt: input.status === "PUBLISHED" ? new Date() : null,
         },
@@ -481,17 +506,17 @@ export async function updatePayslip(
   input: UpdatePayslipInput,
   db: PrismaClient = defaultPrisma
 ) {
-  const existing = await db.payslip.findUnique({
+  const initial = await db.payslip.findUnique({
     where: { id },
     include: { user: true },
   });
-  if (!existing) {
+  if (!initial) {
     throw new AppError(404, "NOT_FOUND", "Payslip not found");
   }
   if (
     !canManagePayslipFor(actor, {
-      id: existing.user.id,
-      role: existing.user.role as Role,
+      id: initial.user.id,
+      role: initial.user.role as Role,
     })
   ) {
     throw new AppError(
@@ -500,7 +525,7 @@ export async function updatePayslip(
       "You do not have permission to edit this payslip"
     );
   }
-  if (existing.status === "PUBLISHED") {
+  if (initial.status === "PUBLISHED") {
     throw new AppError(
       409,
       "PAYSLIP_IMMUTABLE",
@@ -508,38 +533,59 @@ export async function updatePayslip(
     );
   }
 
-  const num = (override: number | undefined, current: number) =>
-    round2(Math.max(0, override !== undefined ? override : current));
-
-  const basicPay = num(input.basicPay, existing.basicPay);
-  const overtimePay = num(input.overtimePay, existing.overtimePay);
-  const holidayPay = num(input.holidayPay, existing.holidayPay);
-  const restdayPay = num(input.restdayPay, existing.restdayPay);
-  const allowances = num(input.allowances, existing.allowances);
-  const grossPay = round2(basicPay + overtimePay + holidayPay + restdayPay + allowances);
-
-  const lateDeduction = num(input.lateDeduction, existing.lateDeduction);
-  const undertimeDeduction = num(input.undertimeDeduction, existing.undertimeDeduction);
-  const sssDeduction = num(input.sssDeduction, existing.sssDeduction);
-  const philhealthDeduction = num(input.philhealthDeduction, existing.philhealthDeduction);
-  const pagibigDeduction = num(input.pagibigDeduction, existing.pagibigDeduction);
-  const taxDeduction = num(input.taxDeduction, existing.taxDeduction);
-  const otherDeductions = num(input.otherDeductions, existing.otherDeductions);
-  const totalDeductions = round2(
-    lateDeduction +
-      undertimeDeduction +
-      sssDeduction +
-      philhealthDeduction +
-      pagibigDeduction +
-      taxDeduction +
-      otherDeductions
-  );
-  const netPay = round2(Math.max(0, grossPay - totalDeductions));
-  const nextStatus = input.status ?? (existing.status as PayslipStatus);
-
   return db.$transaction(async (tx) => {
-    const updated = await tx.payslip.update({
+    // Serialize concurrent mutations on this employee's payslips
+    await tx.user.update({
+      where: { id: initial.userId },
+      data: { updatedAt: new Date() },
+    });
+
+    const existing = await tx.payslip.findUnique({
       where: { id },
+      include: { user: true },
+    });
+    if (!existing) {
+      throw new AppError(404, "NOT_FOUND", "Payslip not found");
+    }
+    if (existing.status === "PUBLISHED") {
+      throw new AppError(
+        409,
+        "PAYSLIP_IMMUTABLE",
+        "Published payslips cannot be modified"
+      );
+    }
+
+    const num = (override: number | undefined, current: number) =>
+      round2(Math.max(0, override !== undefined ? override : current));
+
+    const basicPay = num(input.basicPay, existing.basicPay);
+    const overtimePay = num(input.overtimePay, existing.overtimePay);
+    const holidayPay = num(input.holidayPay, existing.holidayPay);
+    const restdayPay = num(input.restdayPay, existing.restdayPay);
+    const allowances = num(input.allowances, existing.allowances);
+    const grossPay = round2(basicPay + overtimePay + holidayPay + restdayPay + allowances);
+
+    const lateDeduction = num(input.lateDeduction, existing.lateDeduction);
+    const undertimeDeduction = num(input.undertimeDeduction, existing.undertimeDeduction);
+    const sssDeduction = num(input.sssDeduction, existing.sssDeduction);
+    const philhealthDeduction = num(input.philhealthDeduction, existing.philhealthDeduction);
+    const pagibigDeduction = num(input.pagibigDeduction, existing.pagibigDeduction);
+    const taxDeduction = num(input.taxDeduction, existing.taxDeduction);
+    const otherDeductions = num(input.otherDeductions, existing.otherDeductions);
+    const totalDeductions = round2(
+      lateDeduction +
+        undertimeDeduction +
+        sssDeduction +
+        philhealthDeduction +
+        pagibigDeduction +
+        taxDeduction +
+        otherDeductions
+    );
+    const netPay = round2(Math.max(0, grossPay - totalDeductions));
+    const nextStatus = input.status ?? (existing.status as PayslipStatus);
+
+    const transitioned = await tx.payslip.updateMany({
+      where: { id, status: "DRAFT" },
       data: {
         status: nextStatus,
         ...(input.payDate ? { payDate: input.payDate } : {}),
@@ -562,6 +608,15 @@ export async function updatePayslip(
         publishedAt: nextStatus === "PUBLISHED" ? new Date() : null,
       },
     });
+    if (transitioned.count !== 1) {
+      throw new AppError(
+        409,
+        "PAYSLIP_IMMUTABLE",
+        "Published payslips cannot be modified"
+      );
+    }
+
+    const updated = await tx.payslip.findUniqueOrThrow({ where: { id } });
 
     await recordAuditLog(
       {
@@ -583,17 +638,17 @@ export async function deleteDraftPayslip(
   id: string,
   db: PrismaClient = defaultPrisma
 ) {
-  const existing = await db.payslip.findUnique({
+  const initial = await db.payslip.findUnique({
     where: { id },
     include: { user: true },
   });
-  if (!existing) {
+  if (!initial) {
     throw new AppError(404, "NOT_FOUND", "Payslip not found");
   }
   if (
     !canManagePayslipFor(actor, {
-      id: existing.user.id,
-      role: existing.user.role as Role,
+      id: initial.user.id,
+      role: initial.user.role as Role,
     })
   ) {
     throw new AppError(
@@ -602,7 +657,7 @@ export async function deleteDraftPayslip(
       "You do not have permission to delete this payslip"
     );
   }
-  if (existing.status === "PUBLISHED") {
+  if (initial.status === "PUBLISHED") {
     throw new AppError(
       409,
       "PAYSLIP_IMMUTABLE",
@@ -611,14 +666,33 @@ export async function deleteDraftPayslip(
   }
 
   await db.$transaction(async (tx) => {
-    await tx.payslip.delete({ where: { id } });
+    await tx.user.update({
+      where: { id: initial.userId },
+      data: { updatedAt: new Date() },
+    });
+
+    const deleted = await tx.payslip.deleteMany({
+      where: { id, status: "DRAFT" },
+    });
+    if (deleted.count !== 1) {
+      const current = await tx.payslip.findUnique({ where: { id } });
+      if (current) {
+        throw new AppError(
+          409,
+          "PAYSLIP_IMMUTABLE",
+          "Published payslips cannot be deleted"
+        );
+      }
+      throw new AppError(404, "NOT_FOUND", "Payslip not found");
+    }
+
     await recordAuditLog(
       {
         actorId: actor.id,
         action: "PAYSLIP_DRAFT_DELETED",
         entityType: "Payslip",
         entityId: id,
-        summary: `Deleted draft payslip for ${existing.user.name} (${existing.periodStart} to ${existing.periodEnd})`,
+        summary: `Deleted draft payslip for ${initial.user.name} (${initial.periodStart} to ${initial.periodEnd})`,
       },
       tx
     );

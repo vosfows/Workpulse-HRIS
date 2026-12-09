@@ -289,4 +289,114 @@ describe("Task 4: Attendance-linked Payslip Engine, PH/Non-PH Statutory Rules & 
     await deleteDraftPayslip(admin, draft2.id, db);
     expect(await db.payslip.findUnique({ where: { id: draft2.id } })).toBeNull();
   });
+
+  it("excludes weekend/rest days from multi-day unpaid leave deductions, respects explicit null notes, and preserves PUBLISHED immutability under concurrency", async () => {
+    await db.user.update({ where: { id: maya.id }, data: { monthlySalary: 44000 } });
+    const ulType = await db.leaveType.findUniqueOrThrow({ where: { code: "UL" } });
+
+    // Multi-day unpaid leave spanning Fri 2027-02-05 through Mon 2027-02-08 (4 calendar days, ONLY 2 workdays!)
+    await db.leaveRequest.create({
+      data: {
+        userId: maya.id,
+        leaveTypeId: ulType.id,
+        startDate: "2027-02-05",
+        endDate: "2027-02-08",
+        daysCount: 2,
+        reason: "Weekend-spanning unpaid leave",
+        status: "APPROVED",
+      },
+    });
+
+    const prev = await previewPayslip(
+      admin,
+      { userId: maya.id, periodStart: "2027-02-01", periodEnd: "2027-02-15" },
+      db
+    );
+    expect(prev.otherDeductions).toBe(4000); // 2 workdays * 2000/day (NOT 4 * 2000 = 8000!)
+
+    // Explicit notes: null must NOT be overwritten with suggestedNotes
+    const clearedNotesDraft = await createPayslip(
+      admin,
+      {
+        userId: maya.id,
+        periodStart: "2027-02-01",
+        periodEnd: "2027-02-15",
+        payDate: "2027-02-15",
+        status: "DRAFT",
+        basicPay: 22000,
+        notes: null,
+      },
+      db
+    );
+    expect(clearedNotesDraft.notes).toBeNull();
+
+    // Concurrent double-publish succeeds once, rejects second with 409, and logs 1 PAYSLIP_PUBLISHED audit
+    const pubAuditBefore = await db.auditLog.count({
+      where: { entityId: clearedNotesDraft.id, action: "PAYSLIP_PUBLISHED" },
+    });
+    const pubResults = await Promise.allSettled([
+      updatePayslip(admin, clearedNotesDraft.id, { status: "PUBLISHED" }, db),
+      updatePayslip(admin, clearedNotesDraft.id, { status: "PUBLISHED" }, db),
+    ]);
+    expect(pubResults.filter((r) => r.status === "fulfilled").length).toBe(1);
+    const pubRejected = pubResults.filter(
+      (r): r is PromiseRejectedResult => r.status === "rejected"
+    );
+    expect(pubRejected.length).toBe(1);
+    expect(pubRejected[0].reason).toMatchObject({ status: 409 });
+    expect(
+      (await db.auditLog.count({
+        where: { entityId: clearedNotesDraft.id, action: "PAYSLIP_PUBLISHED" },
+      })) - pubAuditBefore
+    ).toBe(1);
+
+    // Concurrent publish + draft-edit race must NEVER revert a PUBLISHED payslip back to DRAFT
+    const raceDraft = await createPayslip(
+      admin,
+      {
+        userId: maya.id,
+        periodStart: "2027-02-16",
+        periodEnd: "2027-02-28",
+        payDate: "2027-02-28",
+        status: "DRAFT",
+        basicPay: 22000,
+      },
+      db
+    );
+    await Promise.allSettled([
+      updatePayslip(admin, raceDraft.id, { status: "PUBLISHED" }, db),
+      updatePayslip(admin, raceDraft.id, { status: "DRAFT", allowances: 9999 }, db),
+    ]);
+    const finalRace = await db.payslip.findUniqueOrThrow({ where: { id: raceDraft.id } });
+    // Either edit ran first then publish won (PUBLISHED + 9999), or publish ran first then edit rejected 409 (PUBLISHED + 0).
+    // In BOTH valid serializations, status MUST be PUBLISHED (never reverted to DRAFT)!
+    expect(finalRace.status).toBe("PUBLISHED");
+
+    // Concurrent publish + delete race must NEVER delete a PUBLISHED payslip
+    const raceDeleteDraft = await createPayslip(
+      admin,
+      {
+        userId: maya.id,
+        periodStart: "2027-03-01",
+        periodEnd: "2027-03-15",
+        payDate: "2027-03-15",
+        status: "DRAFT",
+        basicPay: 22000,
+      },
+      db
+    );
+    const delRace = await Promise.allSettled([
+      updatePayslip(admin, raceDeleteDraft.id, { status: "PUBLISHED" }, db),
+      deleteDraftPayslip(admin, raceDeleteDraft.id, db),
+    ]);
+    // Exactly one of publish or delete succeeded; if publish succeeded, record MUST still exist as PUBLISHED!
+    const pubWon = delRace[0].status === "fulfilled";
+    const delWon = delRace[1].status === "fulfilled";
+    expect(pubWon && delWon).toBe(false);
+    expect(pubWon || delWon).toBe(true);
+    if (pubWon) {
+      const stillThere = await db.payslip.findUnique({ where: { id: raceDeleteDraft.id } });
+      expect(stillThere?.status).toBe("PUBLISHED");
+    }
+  });
 });

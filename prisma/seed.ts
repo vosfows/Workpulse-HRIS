@@ -29,6 +29,14 @@ function isoWeekday(workDate: string): number {
   return dow === 0 ? 7 : dow; // 1=Mon..7=Sun
 }
 
+function nextWeekday(workDate: string, minOffset: number): string {
+  let offset = minOffset;
+  while (isoWeekday(addDays(workDate, offset)) > 5) {
+    offset++;
+  }
+  return addDays(workDate, offset);
+}
+
 function manilaToUtc(workDate: string, hhmm: string): Date {
   // Asia/Manila is fixed UTC+08:00 year-round (no DST)
   return new Date(`${workDate}T${hhmm}:00+08:00`);
@@ -560,8 +568,8 @@ export async function seedDatabase(
   // 11. Seed Sample Attendance Requests across types (idempotent)
   const existingAttReq = await client.attendanceRequest.count();
   if (existingAttReq === 0) {
-    const nextWorkday = addDays(today, 1);
-    const nextShiftDay = addDays(today, 2);
+    const nextWorkday = nextWeekday(today, 1);
+    const nextShiftDay = nextWeekday(today, 2);
     await client.attendanceRequest.createMany({
       data: [
         {
