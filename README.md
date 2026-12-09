@@ -10,7 +10,7 @@ Designed to feel complete out of the box without enterprise clutter: every logge
 
 - **3-Tier Role-Based Access Control (RBAC)** — `SUPER_ADMIN`, `ADMIN`, and `EMPLOYEE` strictly enforced on the server with DB-backed HTTP-only sessions (`crypto.scrypt` password hashing).
 - **Clock-In-First Landing Experience** — Every role lands on the live Clock In / Clock Out hero card immediately upon login.
-- **Schedule Plotting & Shift Templates** — Weekly Mon–Sun interactive schedule grid, reusable shift presets (including overnight shifts & rest days), and Bulk Plot across date ranges and departments.
+- **Schedule Plotting, Monthly Calendar & PH Holidays** — Full monthly **My Schedule** calendar with official Philippine Regular (`Double Pay (2x)`) and Special Non-Working (`+30% Pay`) holidays (employees can still work holiday shifts!), plus an Admin/Super Admin weekly schedule grid, shift templates, and Bulk Plot (`SHOW_PH_HOLIDAYS=true` toggleable in `.env`).
 - **Server-Enforced Late & Undertime Rules:**
   - Clocking in past shift start (+ configurable grace period, default `0` mins) is permitted and automatically flagged as **Late / Tardiness** with exact minutes (e.g., `9:01 AM` on a `9:00 AM–6:00 PM` shift = `Late · 1m`).
   - Attempting to clock out before shift end triggers a server-enforced **Undertime Warning Modal** (*"Clocking out now will mean undertime"*) showing exact minutes short, an optional reason, and Cancel / Confirm actions.

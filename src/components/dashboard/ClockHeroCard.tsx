@@ -218,6 +218,14 @@ export function ClockHeroCard({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 pt-1">
+              {todayState.holiday && (
+                <Badge
+                  tone={todayState.holiday.type === "REGULAR" ? "rose" : "violet"}
+                >
+                  <Sparkles className="h-3 w-3" />
+                  {todayState.holiday.name} · {todayState.holiday.payTag}
+                </Badge>
+              )}
               {todayState.schedule && !todayState.schedule.isRestDay ? (
                 <span className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 tabular-nums">
                   <Clock className="h-3.5 w-3.5 text-slate-500" />

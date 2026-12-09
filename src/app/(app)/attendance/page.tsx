@@ -244,7 +244,18 @@ export default function AttendancePage() {
               {rows.map((row) => (
                 <tr key={row.rowKey} className="hover:bg-slate-50/50">
                   <td className="px-5 py-3.5 font-medium text-slate-800 tabular-nums whitespace-nowrap">
-                    {row.workDate}
+                    <p>{row.workDate}</p>
+                    {row.holidayName && (
+                      <span
+                        className={`mt-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                          row.holidayType === "REGULAR"
+                            ? "bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200/80"
+                            : "bg-violet-50 text-violet-700 ring-1 ring-inset ring-violet-200/80"
+                        }`}
+                      >
+                        {row.holidayName} · {row.holidayPayTag}
+                      </span>
+                    )}
                   </td>
                   {isManager && (
                     <td className="px-4 py-3.5">
