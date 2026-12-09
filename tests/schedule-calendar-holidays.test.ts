@@ -68,6 +68,7 @@ describe("Task 2: Month Schedule Calendar, Holiday Work (Double Pay 2x), and DTR
       { month: "2026-12", todayWorkDate: "2026-12-10" },
       db
     );
+    expect(cal.phHolidaysEnabled).toBe(true);
     expect(cal.month).toBe("2026-12");
     expect(cal.gridDates.length).toBe(35);
     expect(cal.holidaysByDate["2026-12-08"]?.name).toBe("Feast of the Immaculate Conception");
@@ -106,9 +107,18 @@ describe("Task 2: Month Schedule Calendar, Holiday Work (Double Pay 2x), and DTR
       payTag: "Double Pay (2x)",
     });
 
-    // Employee clocks in on time on Christmas Day & clocks out at 6:00 PM
-    const clockInRec = await performClockIn(maya.id, xmasNine, db);
-    expect(clockInRec.isLate).toBe(false);
+    // Employee clocks in 5m LATE on Christmas Day & tries early clock-out at 5:30 PM -> undertime modal still triggers!
+    const xmasNineOhFive = zonedDateTimeToUtc("2026-12-25", "09:05", TZ);
+    const clockInRec = await performClockIn(maya.id, xmasNineOhFive, db);
+    expect(clockInRec.isLate).toBe(true);
+    expect(clockInRec.lateMinutes).toBe(5);
+
+    const xmasFiveThirty = zonedDateTimeToUtc("2026-12-25", "17:30", TZ);
+    const earlyGate = await performClockOut(maya.id, xmasFiveThirty, {}, db);
+    expect(earlyGate.status).toBe("REQUIRES_UNDERTIME_CONFIRMATION");
+    if (earlyGate.status === "REQUIRES_UNDERTIME_CONFIRMATION") {
+      expect(earlyGate.undertimeMinutes).toBe(30);
+    }
 
     const xmasSixPm = zonedDateTimeToUtc("2026-12-25", "18:00", TZ);
     const outRes = await performClockOut(maya.id, xmasSixPm, {}, db);
@@ -152,6 +162,7 @@ describe("Task 2: Month Schedule Calendar, Holiday Work (Double Pay 2x), and DTR
         { month: "2026-12", todayWorkDate: "2026-12-10" },
         db
       );
+      expect(cal.phHolidaysEnabled).toBe(false);
       expect(cal.holidaysByDate).toEqual({});
       expect(cal.summary.phHolidaysCount).toBe(0);
 

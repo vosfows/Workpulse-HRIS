@@ -132,7 +132,8 @@ export async function getWeeklyScheduleGrid(
     };
   }
 
-  const holidaysByDate: Record<string, PhHoliday> = isPhHolidaysEnabled()
+  const phHolidaysEnabled = isPhHolidaysEnabled();
+  const holidaysByDate: Record<string, PhHoliday> = phHolidaysEnabled
     ? getPhHolidaysInRange(monday, sunday)
     : {};
 
@@ -153,6 +154,7 @@ export async function getWeeklyScheduleGrid(
     leavesByUserDate,
     attendanceByUserDate,
     holidaysByDate,
+    phHolidaysEnabled,
   };
 }
 
@@ -257,7 +259,8 @@ export async function getMonthlyScheduleCalendar(
     };
   }
 
-  const holidaysByDate: Record<string, PhHoliday> = isPhHolidaysEnabled()
+  const phHolidaysEnabled = isPhHolidaysEnabled();
+  const holidaysByDate: Record<string, PhHoliday> = phHolidaysEnabled
     ? getPhHolidaysInRange(gridStartDate, gridEndDate)
     : {};
 
@@ -305,6 +308,7 @@ export async function getMonthlyScheduleCalendar(
     leavesByDate,
     attendanceByDate,
     holidaysByDate,
+    phHolidaysEnabled,
     summary: {
       workdaysCount,
       restDaysCount,

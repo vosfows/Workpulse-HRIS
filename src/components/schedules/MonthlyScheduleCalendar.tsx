@@ -48,6 +48,7 @@ type MonthCalendarPayload = {
     }
   >;
   holidaysByDate: Record<string, PhHoliday>;
+  phHolidaysEnabled: boolean;
   summary: {
     workdaysCount: number;
     restDaysCount: number;
@@ -178,14 +179,18 @@ export function MonthlyScheduleCalendar() {
 
         {/* Legend */}
         <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
-            Regular Holiday (2x Pay)
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-violet-500" />
-            Special Non-Working (+30%)
-          </span>
+          {data?.phHolidaysEnabled !== false && (
+            <>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
+                Regular Holiday (2x Pay)
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-violet-500" />
+                Special Non-Working (+30%)
+              </span>
+            </>
+          )}
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-indigo-500" />
             Work Shift
@@ -199,7 +204,11 @@ export function MonthlyScheduleCalendar() {
 
       {/* Compact Month Summary Cards */}
       {data && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <div
+          className={`grid grid-cols-2 gap-3 ${
+            data.phHolidaysEnabled ? "sm:grid-cols-5" : "sm:grid-cols-3"
+          }`}
+        >
           <Card className="px-4 py-3">
             <p className="text-[11px] font-medium text-slate-500">Plotted Shifts</p>
             <p className="mt-1 text-xl font-bold text-slate-900 tabular-nums">
@@ -218,18 +227,22 @@ export function MonthlyScheduleCalendar() {
               {data.summary.leaveDaysCount}
             </p>
           </Card>
-          <Card className="px-4 py-3">
-            <p className="text-[11px] font-medium text-slate-500">PH Holidays</p>
-            <p className="mt-1 text-xl font-bold text-rose-700 tabular-nums">
-              {data.summary.phHolidaysCount}
-            </p>
-          </Card>
-          <Card className="px-4 py-3 col-span-2 sm:col-span-1">
-            <p className="text-[11px] font-medium text-slate-500">Holiday Shifts</p>
-            <p className="mt-1 text-xl font-bold text-amber-700 tabular-nums">
-              {data.summary.holidayShiftsCount}
-            </p>
-          </Card>
+          {data.phHolidaysEnabled && (
+            <>
+              <Card className="px-4 py-3">
+                <p className="text-[11px] font-medium text-slate-500">PH Holidays</p>
+                <p className="mt-1 text-xl font-bold text-rose-700 tabular-nums">
+                  {data.summary.phHolidaysCount}
+                </p>
+              </Card>
+              <Card className="px-4 py-3 col-span-2 sm:col-span-1">
+                <p className="text-[11px] font-medium text-slate-500">Holiday Shifts</p>
+                <p className="mt-1 text-xl font-bold text-amber-700 tabular-nums">
+                  {data.summary.holidayShiftsCount}
+                </p>
+              </Card>
+            </>
+          )}
         </div>
       )}
 
@@ -484,48 +497,50 @@ export function MonthlyScheduleCalendar() {
           </Card>
 
           {/* PH Holidays List for Current Month */}
-          <Card className="p-5">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">
-              PH Holidays — {data ? formatMonthTitle(data.month) : ""}
-            </h3>
-            {monthHolidays.length === 0 ? (
-              <p className="text-xs text-slate-400">
-                No Philippine holidays in this month.
-              </p>
-            ) : (
-              <div className="space-y-2.5">
-                {monthHolidays.map((h) => {
-                  const hasShift =
-                    Boolean(data?.schedulesByDate[h.date]) &&
-                    !data?.schedulesByDate[h.date].isRestDay &&
-                    !data?.leavesByDate[h.date];
-                  return (
-                    <button
-                      key={h.date}
-                      type="button"
-                      onClick={() => setSelectedDate(h.date)}
-                      className="w-full rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2 text-left transition hover:border-slate-200 cursor-pointer"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-slate-900">
-                          {h.name}
-                        </span>
-                        <span className="text-[11px] font-medium text-slate-400 tabular-nums shrink-0">
-                          {h.date.slice(5)}
-                        </span>
-                      </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                        <Badge tone={h.type === "REGULAR" ? "rose" : "violet"}>
-                          {h.type === "REGULAR" ? "Regular" : "Special"} · {h.payTag}
-                        </Badge>
-                        {hasShift && <Badge tone="amber">Scheduled</Badge>}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </Card>
+          {data?.phHolidaysEnabled !== false && (
+            <Card className="p-5">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">
+                PH Holidays — {data ? formatMonthTitle(data.month) : ""}
+              </h3>
+              {monthHolidays.length === 0 ? (
+                <p className="text-xs text-slate-400">
+                  No Philippine holidays in this month.
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {monthHolidays.map((h) => {
+                    const hasShift =
+                      Boolean(data?.schedulesByDate[h.date]) &&
+                      !data?.schedulesByDate[h.date].isRestDay &&
+                      !data?.leavesByDate[h.date];
+                    return (
+                      <button
+                        key={h.date}
+                        type="button"
+                        onClick={() => setSelectedDate(h.date)}
+                        className="w-full rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2 text-left transition hover:border-slate-200 cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-slate-900">
+                            {h.name}
+                          </span>
+                          <span className="text-[11px] font-medium text-slate-400 tabular-nums shrink-0">
+                            {h.date.slice(5)}
+                          </span>
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <Badge tone={h.type === "REGULAR" ? "rose" : "violet"}>
+                            {h.type === "REGULAR" ? "Regular" : "Special"} · {h.payTag}
+                          </Badge>
+                          {hasShift && <Badge tone="amber">Scheduled</Badge>}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </Card>
+          )}
         </div>
       </div>
     </div>
