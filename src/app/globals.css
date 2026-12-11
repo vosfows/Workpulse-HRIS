@@ -106,11 +106,11 @@ body {
 }
 
 .animate-page-enter {
-  animation: pageEnter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pageEnter 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .animate-card-rise {
-  animation: cardRise 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cardRise 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .stagger-1 {
@@ -133,15 +133,15 @@ body {
 }
 
 .animate-modal-backdrop {
-  animation: modalBackdropIn 180ms ease-out both;
+  animation: modalBackdropIn 180ms ease-out backwards;
 }
 
 .animate-modal-panel {
-  animation: modalPanelIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: modalPanelIn 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .animate-popover {
-  animation: popoverIn 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: popoverIn 150ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .animate-float-slow {

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -59,6 +59,10 @@ export function AppShell({
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [pwOpen, setPwOpen] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty("--brand-color", brandColor);
+  }, [brandColor]);
 
   const navItems: NavItem[] = [
     {

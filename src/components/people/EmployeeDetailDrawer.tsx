@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Pencil, UserCheck, UserX, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
+import { lockBodyScroll } from "@/lib/overlay-utils";
 import type { LeaveBalanceView } from "@/lib/leave-service";
 import type { UserRowDto } from "./UserFormModal";
 
@@ -73,7 +75,22 @@ export function EmployeeDetailDrawer({
     }
   }, [userId, loadDetail]);
 
-  if (!userId) return null;
+  useEffect(() => {
+    if (!userId) return;
+    const unlockScroll = lockBodyScroll();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !document.querySelector('[data-modal-overlay="true"]')) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      unlockScroll();
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [userId, onClose]);
+
+  if (!userId || typeof document === "undefined") return null;
 
   async function toggleActive() {
     if (!detail) return;
@@ -133,14 +150,14 @@ export function EmployeeDetailDrawer({
     }
   }
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-950/40 backdrop-blur-[1px]"
+      className="fixed inset-0 z-[60] flex justify-end bg-slate-950/45 backdrop-blur-[2px] animate-modal-backdrop"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex h-full w-full max-w-lg flex-col bg-white shadow-2xl">
+      <div className="flex h-full w-full max-w-lg flex-col bg-white shadow-2xl animate-modal-panel">
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
           <div>
             <h3 className="text-base font-semibold text-slate-900">
@@ -350,6 +367,7 @@ export function EmployeeDetailDrawer({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
