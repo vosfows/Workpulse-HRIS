@@ -37,6 +37,46 @@ export const ANNOUNCEMENT_CATEGORIES = [
 export type AnnouncementCategory = (typeof ANNOUNCEMENT_CATEGORIES)[number];
 export const AnnouncementCategorySchema = z.enum(ANNOUNCEMENT_CATEGORIES);
 
+export const MAX_ANNOUNCEMENT_IMAGE_DATA_URI_LENGTH = 500_000;
+
+export const ANNOUNCEMENT_COVER_PRESETS: ReadonlyArray<{
+  id: string;
+  label: string;
+  category: AnnouncementCategory;
+  url: string;
+}> = [
+  {
+    id: "town-hall",
+    label: "Town Hall & Awards",
+    category: "EVENT",
+    url: "/images/events/town-hall.svg",
+  },
+  {
+    id: "holiday-calendar",
+    label: "Holiday Calendar",
+    category: "ANNOUNCEMENT",
+    url: "/images/events/holiday-calendar.jpg",
+  },
+  {
+    id: "payroll-memo",
+    label: "Payroll & Cutoff",
+    category: "MEMO",
+    url: "/images/events/payroll-memo.jpg",
+  },
+  {
+    id: "team-wellness",
+    label: "Team Wellness",
+    category: "EVENT",
+    url: "/images/events/team-wellness.svg",
+  },
+  {
+    id: "office-announcement",
+    label: "Company Update",
+    category: "ANNOUNCEMENT",
+    url: "/images/events/office-announcement.svg",
+  },
+] as const;
+
 export const ATTENDANCE_REQUEST_TYPES = [
   "CHANGE_ATTENDANCE",
   "CHANGE_SHIFT",

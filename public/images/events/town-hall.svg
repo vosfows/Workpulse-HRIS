@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" fill="none">
+  <defs>
+    <linearGradient id="bg-th" x1="0" y1="0" x2="1280" y2="720" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F6F3FF"/>
+      <stop offset="55%" stop-color="#FFF9F4"/>
+      <stop offset="100%" stop-color="#EEF8F6"/>
+    </linearGradient>
+    <linearGradient id="cup" x1="540" y1="150" x2="740" y2="410" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE6AE"/>
+      <stop offset="55%" stop-color="#FFD09B"/>
+      <stop offset="100%" stop-color="#F7B385"/>
+    </linearGradient>
+    <linearGradient id="cupShine" x1="560" y1="160" x2="620" y2="370" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="pedestal" x1="480" y1="490" x2="800" y2="620" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DDD6FE"/>
+      <stop offset="100%" stop-color="#C7D2FE"/>
+    </linearGradient>
+    <linearGradient id="beamL" x1="250" y1="0" x2="600" y2="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0E7FF" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#E0E7FF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="beamR" x1="1030" y1="0" x2="680" y2="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FED7AA" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#FED7AA" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ribbon1" x1="230" y1="210" x2="430" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C4B5FD"/>
+      <stop offset="100%" stop-color="#93C5FD"/>
+    </linearGradient>
+    <linearGradient id="ribbon2" x1="860" y1="180" x2="1060" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDA4AF"/>
+      <stop offset="100%" stop-color="#FDBA74"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="720" fill="url(#bg-th)"/>
+
+  <!-- Soft stage spotlight beams -->
+  <polygon points="150,0 380,0 670,610 470,610" fill="url(#beamL)"/>
+  <polygon points="900,0 1130,0 810,610 610,610" fill="url(#beamR)"/>
+
+  <!-- Soft pastel halo circle behind trophy -->
+  <circle cx="640" cy="340" r="220" fill="#FFFFFF" fill-opacity="0.65"/>
+  <circle cx="640" cy="340" r="175" fill="#EDE9FE" fill-opacity="0.42"/>
+
+  <!-- Flowing confetti ribbons -->
+  <path d="M210 270 C265 215, 310 315, 375 260 C415 225, 445 255, 470 245" stroke="url(#ribbon1)" stroke-width="18" stroke-linecap="round" opacity="0.85"/>
+  <path d="M815 245 C875 295, 920 205, 985 255 C1030 290, 1060 250, 1095 230" stroke="url(#ribbon2)" stroke-width="18" stroke-linecap="round" opacity="0.85"/>
+  <path d="M265 470 C320 430, 360 485, 420 445" stroke="#86EFAC" stroke-width="14" stroke-linecap="round" opacity="0.75"/>
+  <path d="M855 460 C915 495, 965 430, 1020 465" stroke="#A5B4FC" stroke-width="14" stroke-linecap="round" opacity="0.75"/>
+
+  <!-- Trophy handles -->
+  <path d="M525 205 C445 205, 438 320, 535 335" stroke="#C98A5B" stroke-width="18" stroke-linecap="round" fill="none"/>
+  <path d="M525 205 C445 205, 438 320, 535 335" stroke="#FFE1A8" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <path d="M755 205 C835 205, 842 320, 745 335" stroke="#C98A5B" stroke-width="18" stroke-linecap="round" fill="none"/>
+  <path d="M755 205 C835 205, 842 320, 745 335" stroke="#FFE1A8" stroke-width="10" stroke-linecap="round" fill="none"/>
+
+  <!-- Trophy stem -->
+  <rect x="615" y="388" width="50" height="74" rx="14" fill="url(#cup)" stroke="#B87A52" stroke-width="4.5"/>
+  <rect x="572" y="454" width="136" height="32" rx="14" fill="#FDE68A" stroke="#B87A52" stroke-width="4.5"/>
+
+  <!-- Trophy main bowl -->
+  <path d="M518 168 H762 V262 C762 342, 708 398, 640 398 C572 398, 518 342, 518 262 Z" fill="url(#cup)" stroke="#B87A52" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Cup rim -->
+  <rect x="504" y="150" width="272" height="28" rx="14" fill="#FEF3C7" stroke="#B87A52" stroke-width="4.5"/>
+  <!-- Gloss highlight -->
+  <path d="M548 195 H586 V262 C586 312, 602 350, 622 372 C572 358, 548 312, 548 262 Z" fill="url(#cupShine)"/>
+  <!-- Center emblem star on trophy -->
+  <path d="M640 232 L651 262 L683 264 L658 283 L666 314 L640 296 L614 314 L622 283 L597 264 L629 262 Z" fill="#FFFBEB" stroke="#C98A5B" stroke-width="4" stroke-linejoin="round"/>
+
+  <!-- Pastel minimalist pedestal -->
+  <rect x="468" y="486" width="344" height="114" rx="28" fill="url(#pedestal)" stroke="#8B7EB8" stroke-width="4.5"/>
+  <rect x="498" y="514" width="284" height="22" rx="11" fill="#FFFFFF" fill-opacity="0.55"/>
+  <ellipse cx="640" cy="610" rx="230" ry="16" fill="#C7D2FE" fill-opacity="0.45"/>
+
+  <!-- Floating sparkles & pastel stars -->
+  <path d="M365 140 L374 166 L400 175 L374 184 L365 210 L356 184 L330 175 L356 166 Z" fill="#FDE68A" stroke="#D99B52" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M920 130 L928 152 L950 160 L928 168 L920 190 L912 168 L890 160 L912 152 Z" fill="#FECDD3" stroke="#D97A8A" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M895 360 L902 380 L922 387 L902 394 L895 414 L888 394 L868 387 L888 380 Z" fill="#A7F3D0" stroke="#5EA98B" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M360 365 L366 382 L383 388 L366 394 L360 411 L354 394 L337 388 L354 382 Z" fill="#BAE6FD" stroke="#6B9FC4" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Confetti dots & pills -->
+  <circle cx="445" cy="145" r="10" fill="#A7F3D0"/>
+  <circle cx="835" cy="155" r="9" fill="#C4B5FD"/>
+  <circle cx="290" cy="360" r="11" fill="#FECDD3"/>
+  <circle cx="995" cy="370" r="10" fill="#FDE68A"/>
+  <rect x="420" y="340" width="28" height="12" rx="6" transform="rotate(-25 420 340)" fill="#FDBA74"/>
+  <rect x="820" y="320" width="28" height="12" rx="6" transform="rotate(28 820 320)" fill="#93C5FD"/>
+  <rect x="965" y="195" width="24" height="11" rx="5.5" transform="rotate(-18 965 195)" fill="#86EFAC"/>
+  <rect x="275" y="190" width="24" height="11" rx="5.5" transform="rotate(22 275 190)" fill="#F9A8D4"/>
+</svg>

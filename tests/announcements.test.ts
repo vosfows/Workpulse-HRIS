@@ -8,6 +8,7 @@ import {
   deleteAnnouncement,
   listAnnouncements,
   updateAnnouncement,
+  validateAnnouncementImageUrl,
 } from "@/lib/announcement-service";
 
 describe("Task 2: Events & Announcements service and RBAC", () => {
@@ -115,5 +116,89 @@ describe("Task 2: Events & Announcements service and RBAC", () => {
     await deleteAnnouncement(admin, created.id, db);
     const afterList = await listAnnouncements({}, db);
     expect(afterList.some((a) => a.id === created.id)).toBe(false);
+  });
+
+  it("[Review Focus #1 & #2] validates Announcement imageUrl against XSS, traversal, and oversized data URIs, and supports CRUD imageUrl + post-trim update checks", async () => {
+    // Allowed values
+    expect(validateAnnouncementImageUrl(null)).toBeNull();
+    expect(validateAnnouncementImageUrl("")).toBeNull();
+    expect(validateAnnouncementImageUrl("   ")).toBeNull();
+    expect(validateAnnouncementImageUrl("/images/events/town-hall.svg")).toBe(
+      "/images/events/town-hall.svg"
+    );
+    expect(validateAnnouncementImageUrl("/images/events/holiday-calendar.jpg")).toBe(
+      "/images/events/holiday-calendar.jpg"
+    );
+    expect(validateAnnouncementImageUrl("https://cdn.example.com/events/hero.jpg")).toBe(
+      "https://cdn.example.com/events/hero.jpg"
+    );
+    const validDataUri = "data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=";
+    expect(validateAnnouncementImageUrl(validDataUri)).toBe(validDataUri);
+
+    // Review Focus #1: Unsafe schemes / SVG XSS / path traversal rejected with 400
+    for (const bad of [
+      "data:image/svg+xml;base64,PHN2Zy8+",
+      "javascript:alert(1)",
+      "http://insecure.example.com/banner.png",
+      "/images/../secret.png",
+      "/etc/passwd",
+      "ftp://example.com/a.png",
+    ]) {
+      expect(() => validateAnnouncementImageUrl(bad)).toThrowError();
+      try {
+        validateAnnouncementImageUrl(bad);
+      } catch (err) {
+        expect(err).toMatchObject({ status: 400 });
+      }
+    }
+
+    // Review Focus #2: Oversized raster data URI (> 500,000 chars) rejected with 400
+    const oversized = `data:image/png;base64,${"A".repeat(500_005)}`;
+    try {
+      validateAnnouncementImageUrl(oversized);
+      expect.unreachable("Should have rejected oversized data URI");
+    } catch (err) {
+      expect(err).toMatchObject({ status: 400 });
+    }
+
+    // Create with cover image, update cover image, reject whitespace-only title, and clear cover image
+    const created = await createAnnouncement(
+      admin,
+      {
+        title: "Summer Outing 2027",
+        content: "Beach resort day trip with lunch and team games.",
+        category: "EVENT",
+        eventDate: "2027-04-18",
+        location: "Batangas",
+        imageUrl: "/images/events/team-wellness.svg",
+      },
+      db
+    );
+    expect(created.imageUrl).toBe("/images/events/team-wellness.svg");
+
+    await expect(
+      updateAnnouncement(admin, created.id, { title: "   " }, db)
+    ).rejects.toMatchObject({ status: 400 });
+
+    const updated = await updateAnnouncement(
+      admin,
+      created.id,
+      { imageUrl: "https://cdn.example.com/summer.webp" },
+      db
+    );
+    expect(updated.imageUrl).toBe("https://cdn.example.com/summer.webp");
+
+    const cleared = await updateAnnouncement(
+      admin,
+      created.id,
+      { imageUrl: null },
+      db
+    );
+    expect(cleared.imageUrl).toBeNull();
+
+    // Verify listAnnouncements returns imageUrl
+    const active = await listAnnouncements({}, db);
+    const found = active.find((a) => a.id === created.id);
+    expect(found?.imageUrl).toBeNull();
   });
 });

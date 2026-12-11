@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" fill="none">
+  <defs>
+    <linearGradient id="bg-tw" x1="0" y1="0" x2="1280" y2="720" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F0FDF7"/>
+      <stop offset="55%" stop-color="#FFFBF2"/>
+      <stop offset="100%" stop-color="#EFF6FF"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="890" y1="90" x2="1050" y2="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="100%" stop-color="#FDBA74"/>
+    </linearGradient>
+    <linearGradient id="hill1" x1="0" y1="480" x2="1280" y2="720" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D1FAE5"/>
+      <stop offset="100%" stop-color="#A7F3D0"/>
+    </linearGradient>
+    <linearGradient id="cupL" x1="460" y1="310" x2="610" y2="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF7ED"/>
+      <stop offset="100%" stop-color="#FED7AA"/>
+    </linearGradient>
+    <linearGradient id="cupR" x1="650" y1="330" x2="810" y2="530" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5F3FF"/>
+      <stop offset="100%" stop-color="#DDD6FE"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="720" fill="url(#bg-tw)"/>
+
+  <!-- Warm pastel sun & clouds -->
+  <circle cx="965" cy="175" r="88" fill="#FEF3C7" opacity="0.6"/>
+  <circle cx="965" cy="175" r="58" fill="url(#sun)" stroke="#D99B52" stroke-width="4"/>
+
+  <path d="M185 185 H335 C355 185, 368 172, 368 155 C368 139, 355 127, 338 127 C331 102, 308 86, 281 86 C251 86, 227 107, 223 135 C200 137, 185 154, 185 174 Z" fill="#FFFFFF" stroke="#9CC4E0" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M745 148 H845 C859 148, 868 139, 868 127 C868 115, 858 106, 845 106 C840 89, 824 78, 805 78 C784 78, 767 93, 765 113 C751 115, 745 127, 745 141 Z" fill="#FFFFFF" stroke="#9CC4E0" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Soft rolling park hills -->
+  <path d="M0 545 C260 465, 510 510, 770 540 C990 565, 1140 500, 1280 520 V720 H0 Z" fill="#E0F2FE" opacity="0.7"/>
+  <path d="M0 580 C300 515, 620 530, 940 570 C1080 588, 1190 565, 1280 555 V720 H0 Z" fill="url(#hill1)" opacity="0.75"/>
+
+  <!-- Pastel botanical trees left & right -->
+  <rect x="268" y="385" width="22" height="175" rx="11" fill="#D6B499" stroke="#9F7E66" stroke-width="3.5"/>
+  <circle cx="279" cy="340" r="88" fill="#BBF7D0" stroke="#6BA887" stroke-width="4"/>
+  <circle cx="222" cy="378" r="52" fill="#A7F3D0" stroke="#6BA887" stroke-width="4"/>
+  <circle cx="338" cy="382" r="48" fill="#D1FAE5" stroke="#6BA887" stroke-width="4"/>
+
+  <rect x="988" y="405" width="22" height="165" rx="11" fill="#D6B499" stroke="#9F7E66" stroke-width="3.5"/>
+  <circle cx="999" cy="365" r="80" fill="#BAE6FD" stroke="#6C9EC2" stroke-width="4"/>
+  <circle cx="945" cy="402" r="46" fill="#A7F3D0" stroke="#6BA887" stroke-width="4"/>
+  <circle cx="1055" cy="402" r="46" fill="#C7D2FE" stroke="#858EC7" stroke-width="4"/>
+
+  <!-- Center cozy picnic mat / table card -->
+  <ellipse cx="640" cy="560" rx="235" ry="26" fill="#6EE7B7" opacity="0.35"/>
+
+  <!-- Left coffee / matcha cup with cozy steam -->
+  <path d="M492 275 C484 252, 504 242, 496 218" stroke="#9CA3AF" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+  <path d="M532 268 C524 245, 544 235, 536 212" stroke="#9CA3AF" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+  <path d="M604 378 C646 378, 646 462, 598 462" stroke="#C28860" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <path d="M604 378 C646 378, 646 462, 598 462" stroke="#FFEDD5" stroke-width="6" stroke-linecap="round" fill="none"/>
+  <path d="M448 332 H606 L592 508 C590 528, 574 542, 554 542 H500 C480 542, 464 528, 462 508 Z" fill="url(#cupL)" stroke="#C28860" stroke-width="4.5" stroke-linejoin="round"/>
+  <rect x="438" y="312" width="178" height="28" rx="14" fill="#FFFFFF" stroke="#C28860" stroke-width="4.5"/>
+  <path d="M482 425 C494 405, 518 405, 527 424 C536 405, 560 405, 572 425 C572 454, 527 480, 527 480 C527 480, 482 454, 482 425 Z" fill="#FDA4AF" stroke="#D16B7A" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Right iced matcha / lavender tumbler cup -->
+  <path d="M742 248 L758 328" stroke="#6BA887" stroke-width="12" stroke-linecap="round"/>
+  <path d="M674 348 H816 L802 518 C800 534, 786 546, 770 546 H720 C704 546, 690 534, 688 518 Z" fill="url(#cupR)" stroke="#8478B8" stroke-width="4.5" stroke-linejoin="round"/>
+  <rect x="664" y="328" width="162" height="26" rx="13" fill="#FFFFFF" stroke="#8478B8" stroke-width="4.5"/>
+  <!-- Leaf emblem -->
+  <path d="M745 408 C775 408, 786 438, 768 468 C744 476, 718 462, 716 436 C714 418, 728 408, 745 408 Z" fill="#A7F3D0" stroke="#5EA98B" stroke-width="3.5"/>
+  <path d="M726 462 L764 424" stroke="#5EA98B" stroke-width="3.5" stroke-linecap="round"/>
+
+  <!-- Floating sparkles & petals -->
+  <path d="M635 170 L643 192 L665 200 L643 208 L635 230 L627 208 L605 200 L627 192 Z" fill="#FDE68A" stroke="#D99B52" stroke-width="3.5" stroke-linejoin="round"/>
+  <circle cx="420" cy="245" r="10" fill="#FECDD3"/>
+  <circle cx="855" cy="260" r="11" fill="#A7F3D0"/>
+  <circle cx="636" cy="272" r="8" fill="#C4B5FD"/>
+  <ellipse cx="385" cy="480" rx="14" ry="8" transform="rotate(-20 385 480)" fill="#FDE68A"/>
+  <ellipse cx="892" cy="472" rx="14" ry="8" transform="rotate(24 892 472)" fill="#F9A8D4"/>
+</svg>

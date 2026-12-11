@@ -523,46 +523,55 @@ export async function seedDatabase(
     });
   }
 
-  // 10. Seed Events & Announcements (idempotent)
+  // 10. Seed Events & Announcements (idempotent + cover image backfill)
+  const seededAnnouncements = [
+    {
+      title: "Year-End Town Hall & Team Awards",
+      content:
+        "Join us as we celebrate Q4 milestones, share our 2027 roadmap, and recognize top contributors across Engineering, Design, Operations, and Customer Success. Lunch and refreshments will be provided.",
+      category: "EVENT",
+      eventDate: addDays(today, 8),
+      location: "Main Auditorium & Zoom Live",
+      imageUrl: "/images/events/town-hall.svg",
+      isPinned: true,
+      isActive: true,
+      createdById: superAdminId,
+    },
+    {
+      title: "Holiday Work & Double Pay Reminder (Dec 24–31)",
+      content:
+        "Employees scheduled to work on Regular Holidays (Christmas Day Dec 25, Rizal Day Dec 30) automatically qualify for Double Pay (2x), and Special Non-Working Days (Dec 24, Dec 31) carry +30% premium pay. Check My Schedule for your plotted shifts.",
+      category: "ANNOUNCEMENT",
+      eventDate: null,
+      location: null,
+      imageUrl: "/images/events/holiday-calendar.jpg",
+      isPinned: true,
+      isActive: true,
+      createdById: adminId,
+    },
+    {
+      title: "Semi-Monthly Cutoff & Attendance Request Deadline",
+      content:
+        "Please submit any Change Attendance, Overtime, or Restday Work requests before the 15th and 30th of the month so approvals reflect automatically in your payslip.",
+      category: "MEMO",
+      eventDate: null,
+      location: null,
+      imageUrl: "/images/events/payroll-memo.jpg",
+      isPinned: false,
+      isActive: true,
+      createdById: adminId,
+    },
+  ];
   const existingAnnouncements = await client.announcement.count();
   if (existingAnnouncements === 0) {
-    await client.announcement.createMany({
-      data: [
-        {
-          title: "Year-End Town Hall & Team Awards",
-          content:
-            "Join us as we celebrate Q4 milestones, share our 2027 roadmap, and recognize top contributors across Engineering, Design, Operations, and Customer Success. Lunch and refreshments will be provided.",
-          category: "EVENT",
-          eventDate: addDays(today, 8),
-          location: "Main Auditorium & Zoom Live",
-          isPinned: true,
-          isActive: true,
-          createdById: superAdminId,
-        },
-        {
-          title: "Holiday Work & Double Pay Reminder (Dec 24–31)",
-          content:
-            "Employees scheduled to work on Regular Holidays (Christmas Day Dec 25, Rizal Day Dec 30) automatically qualify for Double Pay (2x), and Special Non-Working Days (Dec 24, Dec 31) carry +30% premium pay. Check My Schedule for your plotted shifts.",
-          category: "ANNOUNCEMENT",
-          eventDate: null,
-          location: null,
-          isPinned: true,
-          isActive: true,
-          createdById: adminId,
-        },
-        {
-          title: "Semi-Monthly Cutoff & Attendance Request Deadline",
-          content:
-            "Please submit any Change Attendance, Overtime, or Restday Work requests before the 15th and 30th of the month so approvals reflect automatically in your payslip.",
-          category: "MEMO",
-          eventDate: null,
-          location: null,
-          isPinned: false,
-          isActive: true,
-          createdById: adminId,
-        },
-      ],
-    });
+    await client.announcement.createMany({ data: seededAnnouncements });
+  } else {
+    for (const item of seededAnnouncements) {
+      await client.announcement.updateMany({
+        where: { title: item.title, imageUrl: null },
+        data: { imageUrl: item.imageUrl },
+      });
+    }
   }
 
   // 11. Seed Sample Attendance Requests across types (idempotent)

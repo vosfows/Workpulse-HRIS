@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAuth } from "@/lib/auth";
-import { AnnouncementCategorySchema } from "@/lib/constants";
+import {
+  AnnouncementCategorySchema,
+  MAX_ANNOUNCEMENT_IMAGE_DATA_URI_LENGTH,
+} from "@/lib/constants";
 import { deleteAnnouncement, updateAnnouncement } from "@/lib/announcement-service";
 import { WORK_DATE_REGEX } from "@/lib/time";
 import { handleApiError } from "@/lib/http";
@@ -12,6 +15,7 @@ const UpdateSchema = z.object({
   category: AnnouncementCategorySchema.optional(),
   eventDate: z.string().regex(WORK_DATE_REGEX).nullable().optional().or(z.literal("")),
   location: z.string().max(120).nullable().optional(),
+  imageUrl: z.string().max(MAX_ANNOUNCEMENT_IMAGE_DATA_URI_LENGTH).nullable().optional(),
   isPinned: z.boolean().optional(),
 });
 

@@ -53,6 +53,7 @@ describe("Task 1: Expansion Prisma schema, seed idempotency, and PH holidays pre
     expect(announcements.length).toBeGreaterThanOrEqual(3);
     expect(announcements.some((a) => a.isPinned)).toBe(true);
     expect(announcements.some((a) => a.category === "EVENT" && Boolean(a.eventDate))).toBe(true);
+    expect(announcements.every((a) => a.imageUrl?.startsWith("/images/events/"))).toBe(true);
 
     const attRequests = await db.attendanceRequest.findMany();
     expect(attRequests.length).toBeGreaterThanOrEqual(4);
@@ -74,9 +75,12 @@ describe("Task 1: Expansion Prisma schema, seed idempotency, and PH holidays pre
       payslips: await db.payslip.count(),
     };
 
-    // Idempotent second run
+    // Idempotent second run + [Review Focus #3] cover image backfill on pre-existing announcements
+    await db.announcement.updateMany({ data: { imageUrl: null } });
     await seedDatabase(db, ref);
     expect(await db.announcement.count()).toBe(countsBefore.announcements);
+    const backfilled = await db.announcement.findMany({ where: { isActive: true } });
+    expect(backfilled.every((a) => a.imageUrl?.startsWith("/images/events/"))).toBe(true);
     expect(await db.attendanceRequest.count()).toBe(countsBefore.attRequests);
     expect(await db.payslip.count()).toBe(countsBefore.payslips);
 

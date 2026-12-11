@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" fill="none">
+  <defs>
+    <linearGradient id="bg-oa" x1="0" y1="0" x2="1280" y2="720" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5F3FF"/>
+      <stop offset="50%" stop-color="#FFF7F9"/>
+      <stop offset="100%" stop-color="#F0F9FF"/>
+    </linearGradient>
+    <linearGradient id="cone" x1="360" y1="210" x2="730" y2="470" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C7D2FE"/>
+      <stop offset="55%" stop-color="#DDD6FE"/>
+      <stop offset="100%" stop-color="#FBCFE8"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="650" y1="165" x2="760" y2="495" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FED7AA"/>
+      <stop offset="100%" stop-color="#FDA4AF"/>
+    </linearGradient>
+    <linearGradient id="bubble1" x1="790" y1="160" x2="1030" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E0F2FE"/>
+    </linearGradient>
+    <linearGradient id="bubble2" x1="820" y1="340" x2="1050" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D1FAE5"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="720" fill="url(#bg-oa)"/>
+
+  <!-- Ambient pastel halo & wave -->
+  <circle cx="520" cy="360" r="225" fill="#FFFFFF" fill-opacity="0.72"/>
+  <path d="M120 510 C280 440, 440 580, 650 520 C850 462, 1020 560, 1180 485" stroke="#DDD6FE" stroke-width="26" stroke-linecap="round" opacity="0.45"/>
+
+  <!-- Megaphone handle -->
+  <path d="M404 420 L446 544 C452 562, 472 572, 490 566 L512 558 C528 552, 536 534, 530 518 L492 408 Z" fill="#FDE68A" stroke="#C58B58" stroke-width="4.5" stroke-linejoin="round"/>
+
+  <!-- Megaphone rear body -->
+  <rect x="276" y="328" width="136" height="106" rx="34" transform="rotate(-14 276 328)" fill="#A5B4FC" stroke="#7578BA" stroke-width="4.5"/>
+
+  <!-- Megaphone cone -->
+  <path d="M366 308 L664 176 L734 456 L402 414 Z" fill="url(#cone)" stroke="#7E79B8" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Shine stripe -->
+  <path d="M412 316 L640 218 L652 254 L424 342 Z" fill="#FFFFFF" fill-opacity="0.52"/>
+
+  <!-- Front megaphone rim oval -->
+  <ellipse cx="699" cy="316" rx="46" ry="144" transform="rotate(-14 699 316)" fill="url(#rim)" stroke="#C9737F" stroke-width="5"/>
+  <ellipse cx="702" cy="316" rx="22" ry="92" transform="rotate(-14 702 316)" fill="#FFF5F7" stroke="#C9737F" stroke-width="3.5"/>
+
+  <!-- Broadcast sound waves -->
+  <path d="M778 265 C798 286, 804 316, 792 344" stroke="#F59E0B" stroke-width="7" stroke-linecap="round" opacity="0.65"/>
+  <path d="M812 240 C842 276, 850 326, 830 370" stroke="#818CF8" stroke-width="7" stroke-linecap="round" opacity="0.6"/>
+
+  <!-- Floating blank pastel speech bubble cards (zero text!) -->
+  <g transform="translate(845, 145)">
+    <rect x="0" y="0" width="215" height="126" rx="28" fill="url(#bubble1)" stroke="#7EAAC9" stroke-width="4.5"/>
+    <path d="M36 124 L22 152 L64 124" fill="#E0F2FE" stroke="#7EAAC9" stroke-width="4.5" stroke-linejoin="round"/>
+    <rect x="34" y="34" width="108" height="16" rx="8" fill="#93C5FD"/>
+    <rect x="34" y="64" width="146" height="12" rx="6" fill="#CBD5E1" opacity="0.8"/>
+    <rect x="34" y="88" width="112" height="12" rx="6" fill="#CBD5E1" opacity="0.6"/>
+  </g>
+
+  <g transform="translate(875, 345)">
+    <rect x="0" y="0" width="225" height="122" rx="28" fill="url(#bubble2)" stroke="#68A88C" stroke-width="4.5"/>
+    <path d="M40 120 L24 148 L68 120" fill="#D1FAE5" stroke="#68A88C" stroke-width="4.5" stroke-linejoin="round"/>
+    <circle cx="46" cy="58" r="22" fill="#A7F3D0" stroke="#5EA98B" stroke-width="3.5"/>
+    <path d="M36 58 L43 65 L57 50" stroke="#065F46" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="84" y="38" width="104" height="14" rx="7" fill="#6EE7B7"/>
+    <rect x="84" y="64" width="84" height="12" rx="6" fill="#A7F3D0"/>
+  </g>
+
+  <!-- Floating sparkles & confetti -->
+  <path d="M245 205 L253 228 L276 236 L253 244 L245 267 L237 244 L214 236 L237 228 Z" fill="#FDE68A" stroke="#D99B52" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M770 128 L777 148 L797 155 L777 162 L770 182 L763 162 L743 155 L763 148 Z" fill="#FECDD3" stroke="#D97A8A" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M745 505 L752 525 L772 532 L752 539 L745 559 L738 539 L718 532 L738 525 Z" fill="#A7F3D0" stroke="#5EA98B" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <circle cx="330" cy="515" r="11" fill="#C4B5FD"/>
+  <circle cx="1095" cy="300" r="10" fill="#FDBA74"/>
+  <circle cx="215" cy="400" r="9" fill="#93C5FD"/>
+  <rect x="520" y="130" width="28" height="12" rx="6" transform="rotate(-18 520 130)" fill="#86EFAC"/>
+  <rect x="630" y="545" width="26" height="11" rx="5.5" transform="rotate(20 630 545)" fill="#F9A8D4"/>
+</svg>

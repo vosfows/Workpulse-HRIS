@@ -201,6 +201,7 @@ model Announcement {
   category    String   @default("ANNOUNCEMENT") // ANNOUNCEMENT | EVENT | MEMO
   eventDate   String? // "YYYY-MM-DD"
   location    String?
+  imageUrl    String?
   isPinned    Boolean  @default(false)
   isActive    Boolean  @default(true)
   createdById String
