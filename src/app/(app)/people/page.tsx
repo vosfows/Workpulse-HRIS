@@ -2,16 +2,18 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Users } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Select } from "@/components/ui/Select";
+import { PageBanner } from "@/components/ui/PageBanner";
 import { UserFormModal, type UserRowDto } from "@/components/people/UserFormModal";
 import { EmployeeDetailDrawer } from "@/components/people/EmployeeDetailDrawer";
 import { authFetch } from "@/lib/client-utils";
+import { getInitials, getPastelAvatarClass } from "@/lib/avatar-utils";
 import type { Role } from "@/lib/constants";
 
 export default function PeoplePage() {
@@ -71,6 +73,24 @@ export default function PeoplePage() {
 
   return (
     <div className="space-y-5">
+      <PageBanner
+        tone="rose"
+        icon={<Users className="h-5 w-5" />}
+        title={actorRole === "SUPER_ADMIN" ? "People Directory" : "Employee Directory"}
+        subtitle="Manage team profiles, roles, departments, leave balances, and monthly compensation."
+        action={
+          <Button
+            onClick={() => {
+              setEditingUser(null);
+              setFormOpen(true);
+            }}
+          >
+            <Plus className="h-4 w-4" />
+            {actorRole === "SUPER_ADMIN" ? "Add User" : "Add Employee"}
+          </Button>
+        }
+      />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5 flex-1">
           <div className="relative min-w-[200px] max-w-xs flex-1">
@@ -80,7 +100,7 @@ export default function PeoplePage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search name, email, code..."
-              className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm"
+              className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm focus:border-[var(--brand-color)] focus:outline-none"
             />
           </div>
           <Select
@@ -120,19 +140,9 @@ export default function PeoplePage() {
             ]}
           />
         </div>
-
-        <Button
-          onClick={() => {
-            setEditingUser(null);
-            setFormOpen(true);
-          }}
-        >
-          <Plus className="h-4 w-4" />
-          {actorRole === "SUPER_ADMIN" ? "Add User" : "Add Employee"}
-        </Button>
       </div>
 
-      <Card className="overflow-hidden">
+      <Card className="overflow-hidden animate-card-rise stagger-1">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50/80 text-xs font-medium text-slate-500">
@@ -150,11 +160,22 @@ export default function PeoplePage() {
                 <tr
                   key={u.id}
                   onClick={() => setSelectedUserId(u.id)}
-                  className="hover:bg-slate-50/70 cursor-pointer"
+                  className="transition-colors hover:bg-rose-50/30 cursor-pointer"
                 >
                   <td className="px-5 py-3.5">
-                    <p className="font-medium text-slate-900">{u.name}</p>
-                    <p className="text-xs text-slate-400">{u.email}</p>
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ring-1 ring-inset ${getPastelAvatarClass(
+                          u.name
+                        )}`}
+                      >
+                        {getInitials(u.name)}
+                      </span>
+                      <div>
+                        <p className="font-medium text-slate-900">{u.name}</p>
+                        <p className="text-xs text-slate-400">{u.email}</p>
+                      </div>
+                    </div>
                   </td>
                   <td className="px-4 py-3.5 text-xs font-medium text-slate-600 tabular-nums">
                     {u.employeeCode}

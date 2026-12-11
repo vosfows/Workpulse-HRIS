@@ -7,8 +7,10 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Select } from "@/components/ui/Select";
+import { PageBanner } from "@/components/ui/PageBanner";
 import { useToast } from "@/components/ui/ToastProvider";
 import { authFetch } from "@/lib/client-utils";
+import { getInitials, getPastelAvatarClass } from "@/lib/avatar-utils";
 import { GeneratePayslipModal } from "@/components/payslips/GeneratePayslipModal";
 import {
   PayslipViewerModal,
@@ -152,59 +154,17 @@ export default function PayslipsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {isManager ? (
-            <>
-              <button
-                type="button"
-                onClick={() => setScope("team")}
-                className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
-                  scope === "team"
-                    ? "bg-slate-900 text-white"
-                    : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-                }`}
-              >
-                Team Payslips
-              </button>
-              <button
-                type="button"
-                onClick={() => setScope("mine")}
-                className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
-                  scope === "mine"
-                    ? "bg-slate-900 text-white"
-                    : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-                }`}
-              >
-                My Payslips
-              </button>
-            </>
-          ) : (
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900">My Payslips</h2>
-              <p className="text-xs text-slate-500">
-                View your published semi-monthly compensation statements and print or save as PDF.
-              </p>
-            </div>
-          )}
-        </div>
-
-        {isManager && (
-          <div className="flex flex-wrap items-center gap-2.5">
-            {scope === "team" && (
-              <Select
-                size="sm"
-                value={statusFilter}
-                onChange={setStatusFilter}
-                ariaLabel="Filter payslip status"
-                className="min-w-[140px]"
-                options={[
-                  { value: "ALL", label: "All Statuses" },
-                  { value: "DRAFT", label: "Drafts" },
-                  { value: "PUBLISHED", label: "Published" },
-                ]}
-              />
-            )}
+      <PageBanner
+        tone="violet"
+        icon={<ReceiptText className="h-5 w-5" />}
+        title={isManager && scope === "team" ? "Team Payslips & Payroll" : "My Payslips"}
+        subtitle={
+          isManager
+            ? "Auto-calculate semi-monthly payslips from attendance, approved OT, restday work, and PH holidays."
+            : "View your published semi-monthly compensation statements and print or save as PDF."
+        }
+        action={
+          isManager ? (
             <Button
               onClick={() => {
                 setEditingDraft(null);
@@ -214,11 +174,55 @@ export default function PayslipsPage() {
               <Plus className="h-4 w-4" />
               Generate Payslip
             </Button>
-          </div>
-        )}
-      </div>
+          ) : undefined
+        }
+      />
 
-      <Card className="overflow-hidden">
+      {isManager && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex items-center gap-1.5 rounded-2xl border border-violet-200/70 bg-white/85 p-1 shadow-2xs backdrop-blur-sm">
+            <button
+              type="button"
+              onClick={() => setScope("team")}
+              className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer ${
+                scope === "team"
+                  ? "bg-violet-100 text-violet-950 ring-1 ring-inset ring-violet-200/80 shadow-2xs"
+                  : "text-slate-600 hover:bg-violet-50/50 hover:text-slate-900"
+              }`}
+            >
+              Team Payslips
+            </button>
+            <button
+              type="button"
+              onClick={() => setScope("mine")}
+              className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer ${
+                scope === "mine"
+                  ? "bg-violet-100 text-violet-950 ring-1 ring-inset ring-violet-200/80 shadow-2xs"
+                  : "text-slate-600 hover:bg-violet-50/50 hover:text-slate-900"
+              }`}
+            >
+              My Payslips
+            </button>
+          </div>
+
+          {scope === "team" && (
+            <Select
+              size="sm"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              ariaLabel="Filter payslip status"
+              className="min-w-[140px]"
+              options={[
+                { value: "ALL", label: "All Statuses" },
+                { value: "DRAFT", label: "Drafts" },
+                { value: "PUBLISHED", label: "Published" },
+              ]}
+            />
+          )}
+        </div>
+      )}
+
+      <Card className="overflow-hidden animate-card-rise stagger-1">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50/80 text-xs font-medium text-slate-500">
@@ -235,13 +239,24 @@ export default function PayslipsPage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {payslips.map((p) => (
-                <tr key={p.id} className="hover:bg-slate-50/50">
+                <tr key={p.id} className="transition-colors hover:bg-violet-50/25">
                   {scope === "team" && (
                     <td className="px-5 py-3.5">
-                      <p className="font-medium text-slate-900">{p.employeeName}</p>
-                      <p className="text-[11px] text-slate-400">
-                        {p.departmentName} • {p.employeeCode}
-                      </p>
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ring-1 ring-inset ${getPastelAvatarClass(
+                            p.employeeName
+                          )}`}
+                        >
+                          {getInitials(p.employeeName)}
+                        </span>
+                        <div>
+                          <p className="font-medium text-slate-900">{p.employeeName}</p>
+                          <p className="text-[11px] text-slate-400">
+                            {p.departmentName} • {p.employeeCode}
+                          </p>
+                        </div>
+                      </div>
                     </td>
                   )}
                   <td className="px-5 py-3.5 font-medium text-slate-800 tabular-nums whitespace-nowrap">

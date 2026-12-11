@@ -2,11 +2,12 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, CalendarOff, Info, Plus, Save, ShieldCheck } from "lucide-react";
+import { Building2, CalendarOff, Info, Plus, Save, Settings, ShieldCheck } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Select } from "@/components/ui/Select";
+import { PageBanner } from "@/components/ui/PageBanner";
 import { useToast } from "@/components/ui/ToastProvider";
 import { authFetch } from "@/lib/client-utils";
 
@@ -256,7 +257,14 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+      <PageBanner
+        tone="lavender"
+        icon={<Settings className="h-5 w-5" />}
+        title="Workspace Settings"
+        subtitle="Configure white-label branding, attendance grace periods, currency, PH holidays, departments, leave policies, and audit logs."
+      />
+
+      <div className="inline-flex flex-wrap gap-1.5 rounded-2xl border border-indigo-100/80 bg-white/90 p-1.5 shadow-2xs backdrop-blur-sm">
         {tabs.map((t) => {
           const Icon = t.icon;
           const active = tab === t.id;
@@ -265,10 +273,10 @@ export default function SettingsPage() {
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer ${
                 active
-                  ? "bg-slate-900 text-white"
-                  : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
+                  ? "bg-[var(--brand-color)] text-white shadow-[0_6px_14px_-6px_rgba(79,70,229,0.65)]"
+                  : "text-slate-600 hover:bg-indigo-50/70 hover:text-indigo-900"
               }`}
             >
               <Icon className="h-3.5 w-3.5" />

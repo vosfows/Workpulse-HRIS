@@ -1,16 +1,18 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Download, Pencil, PlusCircle, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, ClipboardList, Download, Pencil, PlusCircle, Search } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Select } from "@/components/ui/Select";
+import { PageBanner } from "@/components/ui/PageBanner";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ManualCorrectionModal } from "@/components/attendance/ManualCorrectionModal";
 import { authFetch, buildPaginationMeta } from "@/lib/client-utils";
+import { getInitials, getPastelAvatarClass } from "@/lib/avatar-utils";
 import type { DtrRow } from "@/lib/attendance-engine";
 
 function formatTime(iso: string | null, tz: string): string {
@@ -117,8 +119,19 @@ export default function AttendancePage() {
 
   return (
     <div className="space-y-5">
+      <PageBanner
+        tone="mint"
+        icon={<ClipboardList className="h-5 w-5" />}
+        title={isManager ? "Daily Time Record (DTR)" : "My Attendance Log"}
+        subtitle={
+          isManager
+            ? "Schedule-joined team attendance, tardiness/undertime tracking, manual corrections, and CSV export."
+            : "Inspect your daily clock-ins, clock-outs, worked hours, and PH holiday badges."
+        }
+      />
+
       {/* Filter Bar */}
-      <Card className="p-4">
+      <Card className="p-4 animate-card-rise stagger-1">
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <label className="block text-[11px] font-medium text-slate-500 mb-1">
@@ -245,7 +258,7 @@ export default function AttendancePage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {rows.map((row) => (
-                <tr key={row.rowKey} className="hover:bg-slate-50/50">
+                <tr key={row.rowKey} className="transition-colors hover:bg-emerald-50/25">
                   <td className="px-5 py-3.5 font-medium text-slate-800 tabular-nums whitespace-nowrap">
                     <p>{row.workDate}</p>
                     {row.holidayName && (
@@ -262,10 +275,21 @@ export default function AttendancePage() {
                   </td>
                   {isManager && (
                     <td className="px-4 py-3.5">
-                      <p className="font-medium text-slate-900">{row.employeeName}</p>
-                      <p className="text-[11px] text-slate-400">
-                        {row.departmentName} • {row.employeeCode}
-                      </p>
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={`flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ring-1 ring-inset ${getPastelAvatarClass(
+                            row.employeeName
+                          )}`}
+                        >
+                          {getInitials(row.employeeName)}
+                        </span>
+                        <div>
+                          <p className="font-medium text-slate-900">{row.employeeName}</p>
+                          <p className="text-[11px] text-slate-400">
+                            {row.departmentName} • {row.employeeCode}
+                          </p>
+                        </div>
+                      </div>
                     </td>
                   )}
                   <td className="px-4 py-3.5 text-slate-600 tabular-nums whitespace-nowrap">

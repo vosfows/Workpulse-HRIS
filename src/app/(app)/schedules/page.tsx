@@ -15,6 +15,8 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Select } from "@/components/ui/Select";
+import { PageBanner } from "@/components/ui/PageBanner";
+import { getInitials, getPastelAvatarClass } from "@/lib/avatar-utils";
 import {
   PlotShiftModal,
   type ScheduleCellDto,
@@ -146,23 +148,58 @@ export default function SchedulesPage() {
 
   // Employees always see the Monthly Schedule Calendar with PH Holidays
   if (!isManager) {
-    return <MonthlyScheduleCalendar />;
+    return (
+      <div className="space-y-5">
+        <PageBanner
+          tone="sky"
+          icon={<CalendarDays className="h-5 w-5" />}
+          title="My Schedule"
+          subtitle="Monthly shift calendar, approved leaves, and official Philippine Holidays with Double Pay badges."
+        />
+        <MonthlyScheduleCalendar />
+      </div>
+    );
   }
 
   const editKey = editTarget ? `${editTarget.employee.id}:${editTarget.workDate}` : "";
 
   return (
     <div className="space-y-5">
+      <PageBanner
+        tone="sky"
+        icon={<CalendarDays className="h-5 w-5" />}
+        title="Team Schedules & Calendar"
+        subtitle="Plot weekly shifts, apply shift templates, and track Philippine Regular & Special Holidays."
+        action={
+          managerTab === "team" ? (
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setTemplatesOpen(true)}
+              >
+                <Layers className="h-3.5 w-3.5" />
+                Shift Templates
+              </Button>
+              <Button size="sm" onClick={() => setBulkOpen(true)}>
+                <CalendarPlus className="h-3.5 w-3.5" />
+                Bulk Plot
+              </Button>
+            </>
+          ) : undefined
+        }
+      />
+
       {/* Manager View Switcher: Team Weekly Grid | My Calendar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
-        <div className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 p-1">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-1.5 rounded-2xl border border-sky-200/70 bg-white/80 p-1 shadow-2xs backdrop-blur-sm">
           <button
             type="button"
             onClick={() => setManagerTab("team")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
               managerTab === "team"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-sky-100 text-sky-900 shadow-2xs ring-1 ring-inset ring-sky-200/80"
+                : "text-slate-600 hover:bg-sky-50/50 hover:text-slate-900"
             }`}
           >
             <Table2 className="h-3.5 w-3.5" />
@@ -171,33 +208,16 @@ export default function SchedulesPage() {
           <button
             type="button"
             onClick={() => setManagerTab("my-calendar")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
               managerTab === "my-calendar"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-sky-100 text-sky-900 shadow-2xs ring-1 ring-inset ring-sky-200/80"
+                : "text-slate-600 hover:bg-sky-50/50 hover:text-slate-900"
             }`}
           >
             <CalendarDays className="h-3.5 w-3.5" />
             My Calendar
           </button>
         </div>
-
-        {managerTab === "team" && (
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setTemplatesOpen(true)}
-            >
-              <Layers className="h-3.5 w-3.5" />
-              Shift Templates
-            </Button>
-            <Button size="sm" onClick={() => setBulkOpen(true)}>
-              <CalendarPlus className="h-3.5 w-3.5" />
-              Bulk Plot
-            </Button>
-          </div>
-        )}
       </div>
 
       {managerTab === "my-calendar" ? (
@@ -312,12 +332,23 @@ export default function SchedulesPage() {
                     </tr>
                   )}
                   {(grid?.employees ?? []).map((emp) => (
-                    <tr key={emp.id} className="hover:bg-slate-50/40">
-                      <td className="sticky left-0 z-10 bg-white px-5 py-3 border-r border-slate-100">
-                        <p className="font-medium text-slate-900">{emp.name}</p>
-                        <p className="text-[11px] text-slate-400">
-                          {emp.departmentName} • {emp.employeeCode}
-                        </p>
+                    <tr key={emp.id} className="transition-colors hover:bg-sky-50/25">
+                      <td className="sticky left-0 z-10 bg-white/95 px-5 py-3 border-r border-slate-100">
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className={`flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ring-1 ring-inset ${getPastelAvatarClass(
+                              emp.name
+                            )}`}
+                          >
+                            {getInitials(emp.name)}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate font-medium text-slate-900">{emp.name}</p>
+                            <p className="truncate text-[11px] text-slate-400">
+                              {emp.departmentName} • {emp.employeeCode}
+                            </p>
+                          </div>
+                        </div>
                       </td>
                       {(grid?.weekDates ?? []).map((date) => {
                         const key = `${emp.id}:${date}`;

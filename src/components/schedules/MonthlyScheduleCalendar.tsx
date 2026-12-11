@@ -147,22 +147,22 @@ export function MonthlyScheduleCalendar() {
       {/* Month Navigation + Summary Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+          <div className="inline-flex items-center rounded-2xl border border-sky-200/70 bg-white/90 p-1 shadow-2xs">
             <button
               type="button"
               onClick={() => data && setMonth(shiftMonth(data.month, -1))}
-              className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 cursor-pointer"
+              className="rounded-xl p-1.5 text-slate-600 transition hover:bg-sky-50 hover:text-sky-700 cursor-pointer"
               aria-label="Previous month"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <span className="min-w-[152px] px-3 text-center text-sm font-semibold text-slate-900">
+            <span className="min-w-[152px] px-3 text-center text-sm font-bold text-slate-900">
               {data ? formatMonthTitle(data.month) : "Loading..."}
             </span>
             <button
               type="button"
               onClick={() => data && setMonth(shiftMonth(data.month, 1))}
-              className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 cursor-pointer"
+              className="rounded-xl p-1.5 text-slate-600 transition hover:bg-sky-50 hover:text-sky-700 cursor-pointer"
               aria-label="Next month"
             >
               <ChevronRight className="h-4 w-4" />
