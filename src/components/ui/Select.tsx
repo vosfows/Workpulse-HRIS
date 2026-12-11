@@ -189,8 +189,6 @@ export function Select({
         createPortal(
           <div
             ref={menuRef}
-            id={listboxId}
-            role="listbox"
             style={{
               position: "fixed",
               top: coords.top,
@@ -198,53 +196,59 @@ export function Select({
               width: coords.width,
               transform: coords.openUpward ? "translateY(-100%)" : undefined,
             }}
-            className="z-[80] max-h-64 overflow-y-auto rounded-2xl border border-indigo-100/90 bg-white/98 p-1.5 shadow-[0_16px_38px_-12px_rgba(15,23,42,0.18)] ring-1 ring-slate-950/5 backdrop-blur-md animate-popover"
+            className="z-[80]"
           >
-            {options.length === 0 ? (
-              <div className="px-3 py-2 text-xs text-slate-400">No options</div>
-            ) : (
-              options.map((opt, idx) => {
-                const isSelected = opt.value === value;
-                const isActive = idx === activeIndex;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    disabled={opt.disabled}
-                    onMouseEnter={() => !opt.disabled && setActiveIndex(idx)}
-                    onClick={() => selectAt(idx)}
-                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition ${
-                      opt.disabled
-                        ? "cursor-not-allowed text-slate-300"
-                        : isSelected
-                          ? "bg-indigo-50/80 text-indigo-950 font-semibold cursor-pointer"
-                          : isActive
-                            ? "bg-slate-100 text-slate-900 cursor-pointer"
-                            : "text-slate-700 hover:bg-slate-50 cursor-pointer"
-                    }`}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs sm:text-sm leading-tight">
-                        {opt.label}
-                      </p>
-                      {opt.description && (
-                        <p className="mt-0.5 truncate text-[11px] font-normal text-slate-400">
-                          {opt.description}
+            <div
+              id={listboxId}
+              role="listbox"
+              className="max-h-64 overflow-y-auto rounded-2xl border border-indigo-100/90 bg-white/98 p-1.5 shadow-[0_16px_38px_-12px_rgba(15,23,42,0.18)] ring-1 ring-slate-950/5 backdrop-blur-md animate-popover"
+            >
+              {options.length === 0 ? (
+                <div className="px-3 py-2 text-xs text-slate-400">No options</div>
+              ) : (
+                options.map((opt, idx) => {
+                  const isSelected = opt.value === value;
+                  const isActive = idx === activeIndex;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      disabled={opt.disabled}
+                      onMouseEnter={() => !opt.disabled && setActiveIndex(idx)}
+                      onClick={() => selectAt(idx)}
+                      className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition ${
+                        opt.disabled
+                          ? "cursor-not-allowed text-slate-300"
+                          : isSelected
+                            ? "bg-indigo-50/80 text-indigo-950 font-semibold cursor-pointer"
+                            : isActive
+                              ? "bg-slate-100 text-slate-900 cursor-pointer"
+                              : "text-slate-700 hover:bg-slate-50 cursor-pointer"
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs sm:text-sm leading-tight">
+                          {opt.label}
                         </p>
+                        {opt.description && (
+                          <p className="mt-0.5 truncate text-[11px] font-normal text-slate-400">
+                            {opt.description}
+                          </p>
+                        )}
+                      </div>
+                      {isSelected && (
+                        <Check
+                          className="h-4 w-4 shrink-0"
+                          style={{ color: "var(--brand-color)" }}
+                        />
                       )}
-                    </div>
-                    {isSelected && (
-                      <Check
-                        className="h-4 w-4 shrink-0"
-                        style={{ color: "var(--brand-color)" }}
-                      />
-                    )}
-                  </button>
-                );
-              })
-            )}
+                    </button>
+                  );
+                })
+              )}
+            </div>
           </div>,
           document.body
         )}

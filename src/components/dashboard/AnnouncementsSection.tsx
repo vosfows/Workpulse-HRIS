@@ -224,8 +224,7 @@ export function AnnouncementsSection({ canManage }: { canManage: boolean }) {
               return (
                 <article
                   key={item.id}
-                  onClick={() => setReading(item)}
-                  className={`group flex flex-col overflow-hidden rounded-3xl border transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_18px_36px_-18px_rgba(79,70,229,0.28)] cursor-pointer animate-card-rise ${staggerClass} ${
+                  className={`group relative flex flex-col overflow-hidden rounded-3xl border transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_18px_36px_-18px_rgba(79,70,229,0.28)] focus-within:ring-2 focus-within:ring-[var(--brand-color)]/40 animate-card-rise ${staggerClass} ${
                     item.isPinned
                       ? "border-indigo-200/85 bg-gradient-to-b from-indigo-50/25 via-white to-white"
                       : "border-slate-200/80 bg-white hover:border-indigo-200/80"
@@ -242,7 +241,7 @@ export function AnnouncementsSection({ canManage }: { canManage: boolean }) {
                     />
 
                     {/* Top-left floating badges */}
-                    <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
+                    <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
                       <Badge
                         tone={style.tone}
                         className="shadow-xs backdrop-blur-md bg-white/90"
@@ -262,10 +261,7 @@ export function AnnouncementsSection({ canManage }: { canManage: boolean }) {
 
                     {/* Top-right manager quick actions */}
                     {canManage && (
-                      <div
-                        className="absolute right-2.5 top-2.5 flex items-center gap-1 rounded-xl bg-white/88 p-1 shadow-xs ring-1 ring-slate-200/70 backdrop-blur-md"
-                        onClick={(e) => e.stopPropagation()}
-                      >
+                      <div className="absolute right-2.5 top-2.5 z-20 flex items-center gap-1 rounded-xl bg-white/88 p-1 shadow-xs ring-1 ring-slate-200/70 backdrop-blur-md">
                         <button
                           type="button"
                           onClick={() => togglePin(item)}
@@ -305,7 +301,14 @@ export function AnnouncementsSection({ canManage }: { canManage: boolean }) {
                   <div className="flex flex-1 flex-col justify-between p-4">
                     <div>
                       <h3 className="text-sm font-bold text-slate-900 leading-snug group-hover:text-indigo-700 transition-colors">
-                        {item.title}
+                        <button
+                          type="button"
+                          onClick={() => setReading(item)}
+                          aria-label={`Read ${item.title}`}
+                          className="text-left focus:outline-none cursor-pointer before:absolute before:inset-0 before:z-10 before:content-['']"
+                        >
+                          {item.title}
+                        </button>
                       </h3>
                       <p className="mt-1.5 text-xs text-slate-600 leading-relaxed whitespace-pre-line line-clamp-3">
                         {item.content}

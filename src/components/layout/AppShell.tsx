@@ -247,15 +247,15 @@ export function AppShell({
             onClick={() => setMobileOpen(false)}
           />
           <div className="relative z-10 w-64 max-w-[80vw] h-full animate-modal-panel">
+            {sidebarContent}
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
-              className="absolute right-3 top-4 rounded-xl p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-slate-700"
+              className="absolute right-3 top-4 z-20 rounded-xl p-1.5 text-slate-500 hover:bg-indigo-50 hover:text-slate-800 cursor-pointer transition"
               aria-label="Close navigation"
             >
               <X className="h-4 w-4" />
             </button>
-            {sidebarContent}
           </div>
         </div>
       )}

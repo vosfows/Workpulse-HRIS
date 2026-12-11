@@ -36,6 +36,7 @@ export function AnnouncementFormModal({
   const [eventDate, setEventDate] = useState("");
   const [location, setLocation] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [customUrlInput, setCustomUrlInput] = useState("");
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [previewBroken, setPreviewBroken] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -52,9 +53,9 @@ export function AnnouncementFormModal({
       setEventDate(editing.eventDate ?? "");
       setLocation(editing.location ?? "");
       setImageUrl(editing.imageUrl ?? "");
-      setShowUrlInput(
-        Boolean(editing.imageUrl && editing.imageUrl.startsWith("https://"))
-      );
+      const isRemote = Boolean(editing.imageUrl && editing.imageUrl.startsWith("https://"));
+      setCustomUrlInput(isRemote ? editing.imageUrl ?? "" : "");
+      setShowUrlInput(isRemote);
       setIsPinned(editing.isPinned);
     } else {
       setTitle("");
@@ -63,6 +64,7 @@ export function AnnouncementFormModal({
       setEventDate("");
       setLocation("");
       setImageUrl(ANNOUNCEMENT_COVER_PRESETS[4]?.url ?? "");
+      setCustomUrlInput("");
       setShowUrlInput(false);
       setIsPinned(false);
     }
@@ -76,6 +78,7 @@ export function AnnouncementFormModal({
     try {
       const dataUri = await compressImageFileToDataUri(file);
       setImageUrl(dataUri);
+      setCustomUrlInput("");
       setPreviewBroken(false);
       setShowUrlInput(false);
       toast("Cover image ready!");
@@ -210,6 +213,7 @@ export function AnnouncementFormModal({
                   type="button"
                   onClick={() => {
                     setImageUrl("");
+                    setCustomUrlInput("");
                     setPreviewBroken(false);
                   }}
                   title="Remove cover image"
@@ -244,11 +248,18 @@ export function AnnouncementFormModal({
           {/* Optional HTTPS URL Input */}
           {showUrlInput && (
             <input
-              type="url"
+              type="text"
+              inputMode="url"
               maxLength={500}
-              value={imageUrl.startsWith("data:") ? "" : imageUrl}
+              value={customUrlInput}
               onChange={(e) => {
-                setImageUrl(e.target.value);
+                const next = e.target.value;
+                setCustomUrlInput(next);
+                if (next.trim()) {
+                  setImageUrl(next);
+                } else if (imageUrl.startsWith("https://") || !imageUrl.startsWith("/images/")) {
+                  setImageUrl("");
+                }
                 setPreviewBroken(false);
               }}
               placeholder="https://images.example.com/company-event.jpg"
@@ -270,6 +281,7 @@ export function AnnouncementFormModal({
                     type="button"
                     onClick={() => {
                       setImageUrl(preset.url);
+                      setCustomUrlInput("");
                       setPreviewBroken(false);
                       setShowUrlInput(false);
                     }}
