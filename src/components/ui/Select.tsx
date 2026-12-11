@@ -198,7 +198,7 @@ export function Select({
               width: coords.width,
               transform: coords.openUpward ? "translateY(-100%)" : undefined,
             }}
-            className="z-[80] max-h-64 overflow-y-auto rounded-xl border border-slate-200/90 bg-white p-1.5 shadow-xl ring-1 ring-slate-950/5"
+            className="z-[80] max-h-64 overflow-y-auto rounded-2xl border border-indigo-100/90 bg-white/98 p-1.5 shadow-[0_16px_38px_-12px_rgba(15,23,42,0.18)] ring-1 ring-slate-950/5 backdrop-blur-md animate-popover"
           >
             {options.length === 0 ? (
               <div className="px-3 py-2 text-xs text-slate-400">No options</div>

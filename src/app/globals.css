@@ -2,7 +2,7 @@
 
 :root {
   --brand-color: #4f46e5;
-  --surface-bg: #f8fafc;
+  --surface-bg: #fafbfd;
 }
 
 body {
@@ -18,6 +18,153 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Airy Pastel ambient canvas background */
+.pastel-canvas {
+  background-color: #fafbfd;
+  background-image:
+    radial-gradient(at 6% 4%, rgba(199, 210, 254, 0.38) 0px, transparent 42%),
+    radial-gradient(at 94% 6%, rgba(254, 215, 170, 0.30) 0px, transparent 38%),
+    radial-gradient(at 88% 92%, rgba(167, 243, 208, 0.26) 0px, transparent 42%),
+    radial-gradient(at 12% 88%, rgba(254, 205, 211, 0.22) 0px, transparent 40%);
+  background-attachment: fixed;
+}
+
+/* Zero-dependency CSS Motion Primitives */
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cardRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes modalBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes popoverIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-8px) scale(1.03);
+  }
+}
+
+@keyframes pulseRing {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.85;
+  }
+  75%,
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+.animate-page-enter {
+  animation: pageEnter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-card-rise {
+  animation: cardRise 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stagger-1 {
+  animation-delay: 45ms;
+}
+.stagger-2 {
+  animation-delay: 90ms;
+}
+.stagger-3 {
+  animation-delay: 135ms;
+}
+.stagger-4 {
+  animation-delay: 180ms;
+}
+.stagger-5 {
+  animation-delay: 225ms;
+}
+.stagger-6 {
+  animation-delay: 270ms;
+}
+
+.animate-modal-backdrop {
+  animation: modalBackdropIn 180ms ease-out both;
+}
+
+.animate-modal-panel {
+  animation: modalPanelIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-popover {
+  animation: popoverIn 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-float-slow {
+  animation: floatSlow 7s ease-in-out infinite;
+}
+
+.animate-pulse-ring {
+  animation: pulseRing 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-enter,
+  .animate-card-rise,
+  .animate-modal-backdrop,
+  .animate-modal-panel,
+  .animate-popover,
+  .animate-float-slow,
+  .animate-pulse-ring {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 @media print {
   @page {
     size: auto;
@@ -26,6 +173,21 @@ body {
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+  }
+  body,
+  .pastel-canvas {
+    background: #ffffff !important;
+    background-image: none !important;
+  }
+  .animate-page-enter,
+  .animate-card-rise,
+  .animate-modal-backdrop,
+  .animate-modal-panel,
+  .payslip-print-area,
+  .payslip-print-area * {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
   body * {
     visibility: hidden;

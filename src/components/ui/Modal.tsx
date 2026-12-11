@@ -33,7 +33,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4 backdrop-blur-xs animate-modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -42,9 +42,9 @@ export function Modal({
       }}
     >
       <div
-        className={`w-full ${maxWidthClass} rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150`}
+        className={`w-full ${maxWidthClass} rounded-3xl border border-indigo-100/80 bg-white shadow-[0_24px_60px_-15px_rgba(15,23,42,0.22)] overflow-hidden animate-modal-panel`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-slate-100 bg-gradient-to-r from-indigo-50/40 via-white to-orange-50/30 px-6 py-4">
           <div>
             <h3 className="text-base font-semibold text-slate-900">{title}</h3>
             {description && (
@@ -55,7 +55,7 @@ export function Modal({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
+            className="rounded-xl p-1.5 text-slate-400 transition hover:bg-indigo-50 hover:text-slate-700 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
