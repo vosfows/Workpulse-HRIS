@@ -6,6 +6,7 @@ import { ArrowRight, CalendarOff, CheckCircle2, Clock4, Users } from "lucide-rea
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { getInitials, getPastelAvatarClass } from "@/lib/avatar-utils";
 import type { DtrRow } from "@/lib/attendance-engine";
 
 interface TeamPulseProps {
@@ -41,25 +42,33 @@ export function TeamPulseSection({
       label: "Present Today",
       value: `${teamPulse.clockedInOrCompleted}/${teamPulse.scheduledToday}`,
       icon: Users,
-      tone: "text-indigo-600 bg-indigo-50",
+      tone: "text-indigo-700 bg-indigo-100/90",
+      cardBg: "border-indigo-200/60 bg-gradient-to-br from-indigo-50/60 via-white to-white",
+      stagger: "stagger-1",
     },
     {
       label: "Late / Tardy",
       value: teamPulse.lateToday,
       icon: Clock4,
-      tone: "text-amber-600 bg-amber-50",
+      tone: "text-amber-700 bg-amber-100/90",
+      cardBg: "border-amber-200/65 bg-gradient-to-br from-amber-50/60 via-white to-white",
+      stagger: "stagger-2",
     },
     {
       label: "On Approved Leave",
       value: teamPulse.onLeaveToday,
       icon: CalendarOff,
-      tone: "text-sky-600 bg-sky-50",
+      tone: "text-sky-700 bg-sky-100/90",
+      cardBg: "border-sky-200/65 bg-gradient-to-br from-sky-50/60 via-white to-white",
+      stagger: "stagger-3",
     },
     {
       label: "Pending Requests",
       value: teamPulse.pendingLeavesCount,
       icon: CheckCircle2,
-      tone: "text-emerald-600 bg-emerald-50",
+      tone: "text-emerald-700 bg-emerald-100/90",
+      cardBg: "border-emerald-200/65 bg-gradient-to-br from-emerald-50/60 via-white to-white",
+      stagger: "stagger-4",
       href: "/requests",
     },
   ];
@@ -70,10 +79,15 @@ export function TeamPulseSection({
         {stats.map((s) => {
           const Icon = s.icon;
           const inner = (
-            <Card className="p-5 transition hover:border-slate-300">
+            <Card
+              interactive
+              className={`group p-5 animate-card-rise ${s.cardBg} ${s.stagger}`}
+            >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">{s.label}</span>
-                <span className={`rounded-xl p-2 ${s.tone}`}>
+                <span className="text-xs font-semibold text-slate-600">{s.label}</span>
+                <span
+                  className={`rounded-xl p-2 transition-transform duration-150 group-hover:scale-110 ${s.tone}`}
+                >
                   <Icon className="h-4 w-4" />
                 </span>
               </div>
@@ -82,7 +96,7 @@ export function TeamPulseSection({
                   {s.value}
                 </p>
                 {s.href && (
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600">
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 transition-transform duration-150 group-hover:translate-x-0.5">
                     Review <ArrowRight className="h-3 w-3" />
                   </span>
                 )}
@@ -99,14 +113,15 @@ export function TeamPulseSection({
         })}
       </div>
 
-      <Card>
+      <Card className="overflow-hidden animate-card-rise stagger-2">
         <CardHeader
+          icon={<Users className="h-4 w-4" />}
           title="Today's Team Attendance"
           subtitle="Live schedule-joined attendance pulse across active shifts"
           action={
             <Link
               href="/attendance"
-              className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
             >
               Open Full DTR <ArrowRight className="h-3.5 w-3.5" />
             </Link>
@@ -126,10 +141,21 @@ export function TeamPulseSection({
             </thead>
             <tbody className="divide-y divide-slate-100">
               {todayTeamRows.map((row) => (
-                <tr key={row.rowKey} className="hover:bg-slate-50/50">
+                <tr key={row.rowKey} className="transition-colors hover:bg-indigo-50/25">
                   <td className="px-6 py-3.5">
-                    <p className="font-medium text-slate-900">{row.employeeName}</p>
-                    <p className="text-xs text-slate-400">{row.employeeCode}</p>
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ring-1 ring-inset ${getPastelAvatarClass(
+                          row.employeeName
+                        )}`}
+                      >
+                        {getInitials(row.employeeName)}
+                      </span>
+                      <div>
+                        <p className="font-medium text-slate-900">{row.employeeName}</p>
+                        <p className="text-xs text-slate-400">{row.employeeCode}</p>
+                      </div>
+                    </div>
                   </td>
                   <td className="px-4 py-3.5 text-slate-600">{row.departmentName}</td>
                   <td className="px-4 py-3.5 text-slate-600 tabular-nums">

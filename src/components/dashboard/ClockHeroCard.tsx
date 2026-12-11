@@ -8,7 +8,10 @@ import {
   Clock,
   LogIn,
   LogOut,
+  MoonStar,
   Sparkles,
+  Sun,
+  Sunset,
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -63,6 +66,42 @@ function formatHHmm(hhmm: string): string {
   return `${h12}:${mStr} ${suffix}`;
 }
 
+function getHourInTz(date: Date, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hour: "numeric",
+    hour12: false,
+  }).formatToParts(date);
+  return Number(parts.find((p) => p.type === "hour")?.value ?? "9");
+}
+
+function getGreetingParts(date: Date, timeZone: string): {
+  greeting: string;
+  Icon: React.ComponentType<{ className?: string }>;
+  iconClass: string;
+} {
+  const hour = getHourInTz(date, timeZone);
+  if (hour >= 5 && hour < 12) {
+    return {
+      greeting: "Good morning",
+      Icon: Sun,
+      iconClass: "bg-amber-100/90 text-amber-600 ring-amber-200/80",
+    };
+  }
+  if (hour >= 12 && hour < 18) {
+    return {
+      greeting: "Good afternoon",
+      Icon: Sunset,
+      iconClass: "bg-orange-100/90 text-orange-600 ring-orange-200/80",
+    };
+  }
+  return {
+    greeting: "Good evening",
+    Icon: MoonStar,
+    iconClass: "bg-indigo-100/90 text-indigo-600 ring-indigo-200/80",
+  };
+}
+
 function formatWorked(mins: number): string {
   const h = Math.floor(mins / 60);
   const m = mins % 60;
@@ -105,6 +144,10 @@ export function ClockHeroCard({
   }, [anchorServerMs, anchorClientMs, isSimulated]);
 
   const firstName = userName.split(" ")[0];
+  const { greeting, Icon: GreetingIcon, iconClass } = getGreetingParts(
+    displayDate,
+    timezone
+  );
 
   async function handleClockIn() {
     setBusy(true);
@@ -184,22 +227,37 @@ export function ClockHeroCard({
     <>
       <section
         aria-label="Clock In and Clock Out"
-        className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-sm"
+        className="relative overflow-hidden rounded-[2rem] border border-indigo-200/70 bg-gradient-to-br from-indigo-50/80 via-white/95 to-emerald-50/65 p-6 sm:p-8 shadow-[0_14px_38px_-20px_rgba(79,70,229,0.22)] animate-card-rise"
       >
-        <div
-          className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full opacity-[0.06] blur-2xl"
-          style={{ backgroundColor: "var(--brand-color)" }}
-        />
+        {/* Decorative floating pastel orbs */}
+        <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-indigo-200/40 blur-3xl animate-float-slow" />
+        <div className="pointer-events-none absolute -left-16 -bottom-24 h-56 w-56 rounded-full bg-orange-200/35 blur-3xl animate-float-slow" />
+        <div className="pointer-events-none absolute right-1/3 -bottom-16 h-44 w-44 rounded-full bg-emerald-200/35 blur-3xl" />
 
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           {/* Left: Live Clock & Shift */}
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-medium text-slate-500">
-                Welcome back, <span className="font-semibold text-slate-900">{firstName}</span>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-xl ring-1 ring-inset shadow-2xs ${iconClass}`}
+              >
+                <GreetingIcon className="h-4 w-4" />
               </span>
+              <span className="text-sm font-medium text-slate-600">
+                {greeting},{" "}
+                <span className="font-bold text-slate-900">{firstName}</span>
+              </span>
+              {todayState.mode === "CLOCKED_IN" && (
+                <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200/90">
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 animate-pulse-ring" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                  </span>
+                  On Shift Now
+                </span>
+              )}
               {isSimulated && (
-                <Badge tone="amber">
+                <Badge tone="peach">
                   <Sparkles className="h-3 w-3" />
                   Demo Clock Active
                 </Badge>
@@ -207,12 +265,12 @@ export function ClockHeroCard({
             </div>
 
             <div>
-              <p className="text-4xl sm:text-5xl font-bold tracking-tight text-slate-950 tabular-nums">
+              <p className="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-950 tabular-nums">
                 {formatClockFull(displayDate, timezone)}
               </p>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-slate-600">
                 {formatDateBanner(displayDate, timezone)}{" "}
-                <span className="text-slate-300">•</span>{" "}
+                <span className="text-indigo-300">•</span>{" "}
                 <span className="text-slate-400">{timezone}</span>
               </p>
             </div>
@@ -220,26 +278,26 @@ export function ClockHeroCard({
             <div className="flex flex-wrap items-center gap-2 pt-1">
               {todayState.holiday && (
                 <Badge
-                  tone={todayState.holiday.type === "REGULAR" ? "rose" : "violet"}
+                  tone={todayState.holiday.type === "REGULAR" ? "rose" : "lavender"}
                 >
                   <Sparkles className="h-3 w-3" />
                   {todayState.holiday.name} · {todayState.holiday.payTag}
                 </Badge>
               )}
               {todayState.schedule && !todayState.schedule.isRestDay ? (
-                <span className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 tabular-nums">
-                  <Clock className="h-3.5 w-3.5 text-slate-500" />
+                <span className="inline-flex items-center gap-1.5 rounded-xl bg-white/85 px-3 py-1.5 text-xs font-semibold text-slate-700 ring-1 ring-inset ring-indigo-100 shadow-2xs tabular-nums">
+                  <Clock className="h-3.5 w-3.5 text-indigo-500" />
                   Shift: {formatHHmm(todayState.schedule.startTime)} –{" "}
                   {formatHHmm(todayState.schedule.endTime)}
                   {todayState.schedule.isOvernight && (
-                    <span className="ml-1 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700">
+                    <span className="ml-1 rounded-md bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700">
                       Overnight
                     </span>
                   )}
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600">
-                  <CalendarCheck2 className="h-3.5 w-3.5 text-slate-400" />
+                <span className="inline-flex items-center gap-1.5 rounded-xl bg-white/85 px-3 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-inset ring-slate-200/80">
+                  <CalendarCheck2 className="h-3.5 w-3.5 text-sky-500" />
                   {todayState.mode === "ON_LEAVE"
                     ? `Approved Leave: ${todayState.leaveInfo?.leaveTypeName}`
                     : todayState.mode === "REST_DAY"

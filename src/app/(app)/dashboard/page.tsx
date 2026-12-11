@@ -104,12 +104,12 @@ export default function DashboardPage() {
   if (loading || !data || !me) {
     return (
       <div className="space-y-6">
-        <div className="h-52 animate-pulse rounded-3xl bg-white border border-slate-200/80" />
+        <div className="h-52 animate-pulse rounded-[2rem] bg-gradient-to-r from-indigo-50/80 via-white to-emerald-50/70 border border-indigo-100/80" />
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[1, 2, 3, 4].map((n) => (
             <div
               key={n}
-              className="h-28 animate-pulse rounded-2xl bg-white border border-slate-200/80"
+              className="h-28 animate-pulse rounded-2xl bg-white/90 border border-indigo-100/70"
             />
           ))}
         </div>
@@ -149,12 +149,15 @@ export default function DashboardPage() {
       {me.role === "EMPLOYEE" && (
         <>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <Card className="p-5">
+            <Card
+              interactive
+              className="group p-5 border-emerald-200/60 bg-gradient-to-br from-emerald-50/55 via-white to-white animate-card-rise stagger-1"
+            >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">
+                <span className="text-xs font-semibold text-slate-600">
                   Days Present (Month)
                 </span>
-                <span className="rounded-xl bg-emerald-50 p-2 text-emerald-600">
+                <span className="rounded-xl bg-emerald-100/90 p-2 text-emerald-700 transition-transform duration-150 group-hover:scale-110">
                   <CheckCircle2 className="h-4 w-4" />
                 </span>
               </div>
@@ -162,10 +165,13 @@ export default function DashboardPage() {
                 {data.employeeSummary.daysPresentThisMonth}
               </p>
             </Card>
-            <Card className="p-5">
+            <Card
+              interactive
+              className="group p-5 border-amber-200/65 bg-gradient-to-br from-amber-50/55 via-white to-white animate-card-rise stagger-2"
+            >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">Late Instances</span>
-                <span className="rounded-xl bg-amber-50 p-2 text-amber-600">
+                <span className="text-xs font-semibold text-slate-600">Late Instances</span>
+                <span className="rounded-xl bg-amber-100/90 p-2 text-amber-700 transition-transform duration-150 group-hover:scale-110">
                   <Clock4 className="h-4 w-4" />
                 </span>
               </div>
@@ -173,12 +179,15 @@ export default function DashboardPage() {
                 {data.employeeSummary.lateCountThisMonth}
               </p>
             </Card>
-            <Card className="p-5">
+            <Card
+              interactive
+              className="group p-5 border-orange-200/65 bg-gradient-to-br from-orange-50/55 via-white to-white animate-card-rise stagger-3"
+            >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">
+                <span className="text-xs font-semibold text-slate-600">
                   Undertime Instances
                 </span>
-                <span className="rounded-xl bg-amber-50 p-2 text-amber-600">
+                <span className="rounded-xl bg-orange-100/90 p-2 text-orange-700 transition-transform duration-150 group-hover:scale-110">
                   <Clock4 className="h-4 w-4" />
                 </span>
               </div>
@@ -186,13 +195,16 @@ export default function DashboardPage() {
                 {data.employeeSummary.undertimeCountThisMonth}
               </p>
             </Card>
-            <Link href="/leaves">
-              <Card className="p-5 transition hover:border-slate-300">
+            <Link href="/requests?tab=leave" className="block">
+              <Card
+                interactive
+                className="group p-5 border-sky-200/70 bg-gradient-to-br from-sky-50/60 via-white to-indigo-50/30 animate-card-rise stagger-4"
+              >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-slate-500">
+                  <span className="text-xs font-semibold text-slate-600">
                     Paid Leave Remaining
                   </span>
-                  <span className="rounded-xl bg-sky-50 p-2 text-sky-600">
+                  <span className="rounded-xl bg-sky-100/90 p-2 text-sky-700 transition-transform duration-150 group-hover:scale-110">
                     <CalendarOff className="h-4 w-4" />
                   </span>
                 </div>
@@ -200,7 +212,9 @@ export default function DashboardPage() {
                   <p className="text-2xl font-bold text-slate-900 tabular-nums">
                     {data.employeeSummary.totalPaidLeaveRemaining}d
                   </p>
-                  <span className="text-xs font-medium text-indigo-600">File Leave →</span>
+                  <span className="text-xs font-semibold text-indigo-600 transition-transform duration-150 group-hover:translate-x-0.5">
+                    File Leave →
+                  </span>
                 </div>
               </Card>
             </Link>
