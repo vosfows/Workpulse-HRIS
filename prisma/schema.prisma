@@ -2,9 +2,9 @@ generator client {
   provider = "prisma-client-js"
 }
 
-// Switch provider to "postgresql" and update DATABASE_URL in .env for PostgreSQL deployments.
+// PostgreSQL datasource for production (Vercel / Neon / Supabase / Prisma Postgres).
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
